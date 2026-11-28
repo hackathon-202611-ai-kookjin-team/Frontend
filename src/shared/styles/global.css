@@ -1,4 +1,105 @@
 /* 시안 C "면접 대화" 토큰. 판정 색은 항상 글자·모양과 함께 쓴다. */
+
+/* ── 넘겨줘 "숲과 햇살" 토큰 ─────────────────────────────────── */
+:root {
+  /* 사이드 메뉴 */
+  --nv-side: #0e3b2e;
+  --nv-side-2: #164a3a;
+  --nv-side-ink: #d3e6db;
+  --nv-side-mute: #82ab96;
+  --nv-side-act: #1f7a57;
+
+  /* 화면 바탕·표면 */
+  --nv-desk: #f4f6f1;
+  --nv-surface: #ffffff;
+  --nv-surface-2: #eff2ec;
+  --nv-line: #e1e6dd;
+
+  /* 글자 */
+  --nv-ink: #15231c;
+  --nv-ink-2: #4a5b52;
+  --nv-ink-3: #84948b;
+
+  /* 주 색상 (초록) */
+  --nv-pri: #1f7a57;
+  --nv-on-pri: #ffffff;
+  --nv-pri-600: #17644a;
+  --nv-pri-ink: #17644a;
+  --nv-pri-soft: #e5f1eb;
+  --nv-pri-hl: rgba(31, 122, 87, 0.16);
+
+  /* 햇살 (노랑) */
+  --nv-sun: #ffe27a;
+  --nv-sun-ink: #6b4f00;
+  --nv-mark: rgba(255, 214, 64, 0.55);
+
+  /* 확인 도장·경고 */
+  --nv-seal: #d6453d;
+  --nv-warn: #a06200;
+
+  /* 그림자·이징 */
+  --nv-shadow: 0 1px 2px rgba(10, 40, 25, 0.05), 0 12px 32px -16px rgba(10, 40, 25, 0.18);
+  --nv-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* 글꼴 */
+  --nv-ui: "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", "맑은 고딕", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --nv-side: #0a2a20;
+    --nv-side-2: #12382b;
+    --nv-side-ink: #cfe2d7;
+    --nv-side-mute: #6f9583;
+    --nv-side-act: #1f7a57;
+    --nv-desk: #0f1512;
+    --nv-surface: #161d19;
+    --nv-surface-2: #1d2621;
+    --nv-line: #2a352f;
+    --nv-ink: #e8f0eb;
+    --nv-ink-2: #afc0b6;
+    --nv-ink-3: #7c8d84;
+    --nv-pri: #4fbf8f;
+    --nv-on-pri: #0a2a20;
+    --nv-pri-600: #6bd0a3;
+    --nv-pri-ink: #8edbb8;
+    --nv-pri-soft: #163126;
+    --nv-pri-hl: rgba(79, 191, 143, 0.22);
+    --nv-sun-ink: #ffe9a3;
+    --nv-mark: rgba(255, 214, 64, 0.28);
+    --nv-seal: #ff6b63;
+    --nv-warn: #f2b35b;
+    --nv-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+  }
+}
+
+:root[data-theme="dark"] {
+  --nv-side: #0a2a20;
+  --nv-side-2: #12382b;
+  --nv-side-ink: #cfe2d7;
+  --nv-side-mute: #6f9583;
+  --nv-side-act: #1f7a57;
+  --nv-desk: #0f1512;
+  --nv-surface: #161d19;
+  --nv-surface-2: #1d2621;
+  --nv-line: #2a352f;
+  --nv-ink: #e8f0eb;
+  --nv-ink-2: #afc0b6;
+  --nv-ink-3: #7c8d84;
+  --nv-pri: #4fbf8f;
+  --nv-on-pri: #0a2a20;
+  --nv-pri-600: #6bd0a3;
+  --nv-pri-ink: #8edbb8;
+  --nv-pri-soft: #163126;
+  --nv-pri-hl: rgba(79, 191, 143, 0.22);
+  --nv-sun-ink: #ffe9a3;
+  --nv-mark: rgba(255, 214, 64, 0.28);
+  --nv-seal: #ff6b63;
+  --nv-warn: #f2b35b;
+  --nv-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+}
+
+/* ── 기존 토큰 ──────────────────────────────────────────────── */
 :root {
   --bg: #ffffff;
   --gray-25: #fbfcfd;
