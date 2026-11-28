@@ -207,46 +207,6 @@
 /* 오류 */
 .err { color: var(--seal); font-weight: 600; font-size: 14px; margin-top: 8px; }
 
-/* 이전 시연 */
-.prev { }
-.prevTitle {
-  margin: 0 0 12px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-.prevList { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.prevBtn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 14px;
-  color: var(--ink);
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.12s;
-}
-.prevBtn:hover { background: var(--surface-2); }
-.prevId { font-family: monospace; font-size: 13px; }
-.noToken { font-size: 12px; color: var(--ink-3); }
-
-/* 초기화 */
-.resetRow { display: flex; justify-content: center; }
-.resetBtn {
-  padding: 8px 16px;
-  border-radius: 10px;
-  background: none;
-  border: 1px solid var(--line);
-  font-size: 13px;
-  color: var(--ink-3);
-  cursor: pointer;
-}
-.resetBtn:hover { background: var(--surface-2); }
 
 /* 반응형 */
 @media (max-width: 900px) {

@@ -9,7 +9,6 @@ import type {
   HandoverSheetTask,
   HandoverSectionKey,
 } from "@/domain/types";
-import { DemoNextDay } from "../DemoNextDay";
 import { OwnerShell } from "../OwnerNav";
 import { HwpxDownloadButton } from "../HwpxDownloadButton";
 import { VoiceEditPanel } from "./VoiceEditPanel";
@@ -116,7 +115,6 @@ export function SheetPage({ handoverId }: Props) {
     );
   }
 
-  const isDemo = handover?.demo ?? false;
   const isApproved = sheet.approved_at !== null;
   const totalGaps = sheet.tasks.reduce((n, t) => n + t.gaps.length, 0);
 
@@ -174,7 +172,6 @@ export function SheetPage({ handoverId }: Props) {
           </span>
         </div>
         <div className={s.webHeaderRight}>
-          {isDemo && <DemoNextDay handoverId={handoverId} />}
           <HwpxDownloadButton
             handoverId={handoverId}
             role="owner"
@@ -476,8 +473,6 @@ export function SheetPage({ handoverId }: Props) {
           </button>
         </div>
       )}
-
-      {isDemo && <div className={s.phoneOnly}><DemoNextDay handoverId={handoverId} /></div>}
 
       {/* ══ 승인 모달 ══ */}
       {showApproveModal && (

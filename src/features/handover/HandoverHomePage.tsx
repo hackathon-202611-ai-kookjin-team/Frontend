@@ -1,41 +1,17 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useApi } from "@/services/ServicesContext";
-import { loadHandoverToken } from "@/services/api/handoverToken";
 import { handoverErrorMessage } from "@/domain/handoverErrors";
 import { LogoMark } from "@/shared/ui/Logo";
 import s from "./handoverHome.module.css";
 
-const LS_KEY = "handover.demo.ids";
-
-function loadDemoIds(): string[] {
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveDemoId(id: string): void {
-  try {
-    const ids = loadDemoIds().filter((x) => x !== id);
-    localStorage.setItem(LS_KEY, JSON.stringify([id, ...ids].slice(0, 10)));
-  } catch {
-    // 저장 실패해도 이동은 계속한다.
-  }
-}
-
 export function HandoverHomePage() {
   const api = useApi();
   const navigate = useNavigate();
-  const [demoIds] = useState<string[]>(() => loadDemoIds());
 
   const seed = useMutation({
-    mutationFn: (reset: boolean) => api.seedHandoverDemo(reset || undefined),
+    mutationFn: () => api.seedHandoverDemo(),
     onSuccess(handover) {
-      saveDemoId(handover.id);
       void navigate(`/handover/${handover.id}`);
     },
   });
@@ -70,7 +46,7 @@ export function HandoverHomePage() {
               <div className={s.heroActions}>
                 <button
                   className={`${s.btn} ${s.btnPrimary} ${s.btnBig}`}
-                  onClick={() => seed.mutate(false)}
+                  onClick={() => seed.mutate()}
                   disabled={seed.isPending}
                 >
                   {seed.isPending ? "준비 중…" : "시연 시작하기"}
@@ -139,39 +115,6 @@ export function HandoverHomePage() {
             </div>
           </div>
 
-          {/* 이전 시연 목록 */}
-          {demoIds.length > 0 && (
-            <div className={s.prev}>
-              <h2 className={s.prevTitle}>이전에 시작한 시연</h2>
-              <ul className={s.prevList}>
-                {demoIds.map((id) => {
-                  const hasToken = !!loadHandoverToken(id, "owner");
-                  return (
-                    <li key={id}>
-                      <button
-                        className={s.prevBtn}
-                        onClick={() => void navigate(`/handover/${id}`)}
-                      >
-                        <span className={s.prevId}>{id.slice(0, 8)}…</span>
-                        {!hasToken && <span className={s.noToken}>(토큰 없음)</span>}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          {/* 처음부터 다시 (숨겨진 개발용) */}
-          <div className={s.resetRow}>
-            <button
-              className={s.resetBtn}
-              onClick={() => seed.mutate(true)}
-              disabled={seed.isPending}
-            >
-              시연 처음부터 다시
-            </button>
-          </div>
         </div>
       </div>
     </div>

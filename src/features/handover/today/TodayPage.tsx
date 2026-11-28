@@ -7,7 +7,6 @@ import { handoverErrorMessage } from "@/domain/handoverErrors";
 import { ApiError } from "@/services/api/ExplainApi";
 import type { HandoverQuestion, HandoverTurn, HandoverAnswerResult } from "@/domain/types";
 import { AnchorHighlight } from "../AnchorHighlight";
-import { DemoNextDay } from "../DemoNextDay";
 import { OwnerShell } from "../OwnerNav";
 import s from "./today.module.css";
 
@@ -85,7 +84,6 @@ export function TodayPage({ handoverId }: { handoverId: string }) {
           ))}
         </div>
 
-        {handover?.demo && <DemoNextDay handoverId={handoverId} />}
       </main>
     </OwnerShell>
   );
@@ -445,7 +443,6 @@ function DonePage({
           </Link>
         </div>
 
-        {handover?.demo && <DemoNextDay handoverId={handoverId} />}
       </main>
     </OwnerShell>
   );
