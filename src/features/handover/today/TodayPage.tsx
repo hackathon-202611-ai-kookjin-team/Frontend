@@ -44,7 +44,7 @@ export function TodayPage({ handoverId }: { handoverId: string }) {
       {/* 요약 카드 */}
       {handover && (
         <Link to={`/handover/${handoverId}/document`} className={s.summaryCard}>
-          <span className={s.summaryTitle}>인수인계서 {Math.round(handover.progress * 100)}% 찼어요</span>
+          <span className={s.summaryTitle}>인수인계서 {Math.round(handover.progress)}% 찼어요</span>
           <span className={s.summaryMeta}>누르면 인수인계서 보기</span>
         </Link>
       )}
@@ -217,9 +217,6 @@ function QuestionCard({
       {/* 질문 글 */}
       {currentTurn && (
         <>
-          {currentTurn.kind === "follow_up" && currentTurn.quote && (
-            <div className={s.turnQuote}>"{currentTurn.quote}"라고 하셨는데…</div>
-          )}
           <p className={s.turnPrompt}>{currentTurn.prompt}</p>
           <AudioPlayer handoverId={handoverId} turn={currentTurn} />
         </>
@@ -388,7 +385,7 @@ function DonePage({
         {handover && (
           <div className={s.statRow}>
             <span>인수인계서</span>
-            <span className={s.statVal}>{Math.round(handover.progress * 100)}%</span>
+            <span className={s.statVal}>{Math.round(handover.progress)}%</span>
           </div>
         )}
         {tomorrowCount !== null && tomorrowCount > 0 && (
@@ -406,7 +403,7 @@ function DonePage({
             <div key={task.id} className={s.taskProgressRow}>
               <span className={s.taskProgressLabel}>{task.name}</span>
               <div className={s.progressBar}>
-                <div className={s.progressFill} style={{ width: `${Math.round(task.progress * 100)}%` }} />
+                <div className={s.progressFill} style={{ width: `${Math.round(task.progress)}%` }} />
               </div>
             </div>
           ))}

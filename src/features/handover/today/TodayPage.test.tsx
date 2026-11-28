@@ -58,14 +58,14 @@ function makeHandover(): Handover {
     day_index: 1,
     phase: "interview",
     demo: false,
-    progress: 0.3,
+    progress: 30,
     owner_token: null,
     successor_token: null,
     successor_url: null,
     created_at: "2026-11-28T00:00:00Z",
     tasks_status: "ready",
     documents: [],
-    tasks: [{ id: "t1", name: "민원 처리", order: 1, source: "document", progress: 0.3 }],
+    tasks: [{ id: "t1", name: "민원 처리", order: 1, source: "document", progress: 30 }],
     plan: { questions_per_day: 4, suggested_per_day: 4, total_questions: 10, answered: 2, days: 3, finish_date: "2026-12-01" },
   };
 }
@@ -81,7 +81,7 @@ function makeAnswerResult(over: Partial<HandoverAnswerResult> = {}): HandoverAns
     next_turn: null,
     question_done: true,
     document_changes: { task_id: "t1", added: ["예외: 건축과로 보냄"], updated: [], dropped: 0, raw: 0 },
-    progress: 0.5,
+    progress: 50,
     ...over,
   };
 }
@@ -139,6 +139,12 @@ describe("오늘의 질문 화면", () => {
     renderPage(api);
     expect(await screen.findByText("민원 처리")).toBeInTheDocument();
     expect(await screen.findByText("문서 관리")).toBeInTheDocument();
+  });
+
+  it("인수인계서 진행률은 서버 값(0~100)을 그대로 보여 준다", async () => {
+    renderPage(makeApi());
+    // 서버 progress 30 → "30%" (예전에는 100을 또 곱해 "3000%"로 나왔다)
+    expect(await screen.findByText("인수인계서 30% 찼어요")).toBeInTheDocument();
   });
 
   it("질문과 anchor excerpt를 보여 준다", async () => {
