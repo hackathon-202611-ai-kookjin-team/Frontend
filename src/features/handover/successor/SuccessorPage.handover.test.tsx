@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import { ApiError } from "@/services/api/ExplainApi";
 import type { ExplainApi } from "@/services/api/ExplainApi";
 import { ServicesProvider, type Services } from "@/services/ServicesContext";
@@ -83,11 +84,13 @@ function renderPage(api: Partial<ExplainApi>) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const services = { api: api as unknown as ExplainApi } as unknown as Services;
   return render(
-    <QueryClientProvider client={qc}>
-      <ServicesProvider services={services}>
-        <SuccessorPage handoverId="h1" />
-      </ServicesProvider>
-    </QueryClientProvider>
+    <MemoryRouter>
+      <QueryClientProvider client={qc}>
+        <ServicesProvider services={services}>
+          <SuccessorPage handoverId="h1" />
+        </ServicesProvider>
+      </QueryClientProvider>
+    </MemoryRouter>
   );
 }
 
@@ -113,7 +116,7 @@ describe("SuccessorPage", () => {
   it("승인 뒤 처음 들어오면 봉투(전임자가 넘겨줬어요)를 보여 주고, 열면 인수인계서가 나온다", async () => {
     renderPage(fakeApi());
     expect(await screen.findByRole("heading", { name: "전임자가 인수인계서를 넘겨줬어요" })).toBeInTheDocument();
-    expect(screen.getByText("11월 28일에 직접 확인하고 도장을 찍었어요")).toBeInTheDocument();
+    expect(screen.getByText("11월 28일 (토)에 직접 확인하고 도장을 찍었어요")).toBeInTheDocument();
     expect(screen.queryByText("민원을 접수한다.")).toBeNull();
 
     await openEnvelope();
@@ -148,11 +151,11 @@ describe("SuccessorPage", () => {
     expect(screen.queryByRole("textbox", { name: "문장 고치기" })).toBeNull();
   });
 
-  it("승인 뒤 바뀐 문장에는 '넘긴 뒤 바뀜', 고친 문장에는 '전임자 수정' 표시가 붙는다", async () => {
+  it("승인 뒤 바뀐 문장에는 '넘긴 뒤 바뀜', 고친 문장에는 '직접 고치셨어요' 표시가 붙는다", async () => {
     renderPage(fakeApi());
     await openEnvelope();
-    expect(screen.getByText("넘긴 뒤 바뀜")).toBeInTheDocument();
-    expect(screen.getByText("전임자 수정")).toBeInTheDocument();
+    expect(screen.getByText("넘긴 뒤 바뀜")).toHaveClass("chip", "after");
+    expect(screen.getByText("직접 고치셨어요")).toHaveClass("chip", "gray");
   });
 
   it("빈 칸은 숨기지 않고 '아직 채우지 않은 칸'으로 보여 준다", async () => {
@@ -173,7 +176,7 @@ describe("SuccessorPage", () => {
     renderPage(fakeApi());
     await askQuestion("질문");
 
-    expect(await screen.findByRole("button", { name: "민원 처리 › 절차에서 보기" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "민원 처리 › 일의 순서에서 보기" })).toBeInTheDocument();
     // 근거 문장을 답 안에 그대로 인용한다
     expect(screen.getByText("민원을 접수한다.", { selector: "blockquote" })).toBeInTheDocument();
   });
@@ -186,13 +189,15 @@ describe("SuccessorPage", () => {
       renderPage(fakeApi());
       await askQuestion("질문");
 
-      const basisBtn = await screen.findByRole("button", { name: "민원 처리 › 절차에서 보기" });
+      const basisBtn = await screen.findByRole("button", { name: "민원 처리 › 일의 순서에서 보기" });
       scroll.mockClear();
       fireEvent.click(basisBtn);
 
-      const row = screen.getByRole("button", { name: /^민원을 접수한다\./ });
-      await waitFor(() => expect(row.className).toMatch(/flash/));
-      await waitFor(() => expect(scroll.mock.contexts).toContain(row.closest("[data-sid='s1']")));
+      await waitFor(() => {
+        const wrap = screen.getByRole("button", { name: /^민원을 접수한다\./ }).closest("[data-sid='s1']");
+        expect(wrap).toHaveClass("sent-wrap", "flash");
+        expect(scroll.mock.contexts).toContain(wrap);
+      });
     } finally {
       Element.prototype.scrollIntoView = orig;
     }
@@ -217,7 +222,7 @@ describe("SuccessorPage", () => {
     await askQuestion("모르는 질문");
 
     expect(await screen.findByText("인수인계서엔 아직 이 내용이 없어요")).toBeInTheDocument();
-    expect(screen.getByText(/지어내지 않고, 전임자에게 대신 물어봤어요/)).toBeInTheDocument();
+    expect(screen.getByText(/지어내지 않고, 전임자에게 대신 여쭤봤어요/)).toBeInTheDocument();
     // 넘긴 뒤 목록을 다시 불러온다
     await waitFor(() => expect(api.getSuccessorAsked).toHaveBeenCalledTimes(2));
   });
@@ -230,43 +235,34 @@ describe("SuccessorPage", () => {
     expect(await screen.findByText("모르는 질문이에요")).toBeInTheDocument();
   });
 
-  it("전임자에게 물어본 것: 넘긴 질문 목록과 상태를 표시한다", async () => {
+  it("넘긴 질문이 있으면 '내가 물어본 것' 화면으로 가는 링크를 보여 준다", async () => {
     renderPage(fakeApi());
     await openEnvelope();
+    const link = await screen.findByRole("link", { name: "전임자에게 여쭤본 것 2개 보기 ›" });
+    expect(link).toHaveAttribute("href", "/handover/h1/successor/asked");
+  });
 
-    await waitFor(() => {
-      expect(screen.getByText("현장조사 담당자는?")).toBeInTheDocument();
-      expect(screen.getByText("답을 기다리고 있어요")).toBeInTheDocument();
-      expect(screen.getByText("답이 왔어요")).toBeInTheDocument();
+  it("넘긴 질문에 전임자가 답하면 대화에 '답해 주셨어요'와 다시 물어보기가 나온다", async () => {
+    const api = fakeApi({
+      askSuccessor: vi.fn(async () => makeForwarded()),
+      getSuccessorAsked: vi
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValue([{ question_id: "fq1", question: "모르는 질문", status: "answered", asked_at: "2026-11-28T00:00:00Z" }]),
     });
-  });
-
-  it("답이 온 질문은 '다시 물어보기'로 같은 질문을 다시 묻는다", async () => {
-    const api = fakeApi();
     renderPage(api);
-    await openEnvelope();
+    await askQuestion("모르는 질문");
 
-    fireEvent.click(await screen.findByRole("button", { name: "다시 물어보기" }));
-    await waitFor(() => expect(api.askSuccessor).toHaveBeenCalledWith("h1", "예산 처리 절차는?"));
+    expect(await screen.findByText("전임자가 답해 주셨어요")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "다시 물어보기" }));
+    await waitFor(() => expect(api.askSuccessor).toHaveBeenLastCalledWith("h1", "모르는 질문"));
   });
 
-  it("물어본 것이 많으면 3개만 보이고 '더 보기'로 나머지를 연다", async () => {
-    const many: HandoverAsked[] = Array.from({ length: 5 }, (_, i) => ({
-      question_id: `m${i}`, question: `질문 ${i + 1}`, status: "pending", asked_at: "2026-11-28T00:00:00Z",
-    }));
-    renderPage(fakeApi({ getSuccessorAsked: vi.fn(async () => many) }));
+  it("물어본 목록은 이 화면에 두지 않는다(내가 물어본 것 화면으로 옮김)", async () => {
+    renderPage(fakeApi());
     await openEnvelope();
-
-    expect(await screen.findByText("질문 3")).toBeInTheDocument();
-    expect(screen.queryByText("질문 4")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "2개 더 보기" }));
-    expect(screen.getByText("질문 5")).toBeInTheDocument();
-  });
-
-  it("물어본 게 없으면 '아직 물어본 게 없어요'를 보여 준다", async () => {
-    renderPage(fakeApi({ getSuccessorAsked: vi.fn(async () => []) }));
-    await openEnvelope();
-    expect(await screen.findByText("아직 물어본 게 없어요")).toBeInTheDocument();
+    await screen.findByRole("link", { name: /전임자에게 여쭤본 것/ });
+    expect(screen.queryByText("현장조사 담당자는?")).toBeNull();
   });
 
   it("승인 완료 후 HWPX 내려받기 버튼이 헤더에 표시된다", async () => {
@@ -277,13 +273,13 @@ describe("SuccessorPage", () => {
     expect(link).toHaveAttribute("download");
   });
 
-  it("승인 전(NOT_APPROVED_YET)이면 '아직 전임자가 정리하고 있어요'와 다시 보기 버튼만 있고 HWPX 버튼·물어보기는 없다", async () => {
+  it("승인 전(NOT_APPROVED_YET)이면 '아직 전임자가 정리하고 계세요'와 다시 보기 버튼만 있고 HWPX 버튼·물어보기는 없다", async () => {
     const getSuccessorSheet = vi.fn().mockRejectedValue(
       new ApiError(409, "NOT_APPROVED_YET", "전임자가 아직 승인하지 않았어요."),
     );
     renderPage(fakeApi({ getSuccessorSheet }));
 
-    expect(await screen.findByRole("heading", { name: "아직 전임자가 정리하고 있어요" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "아직 전임자가 정리하고 계세요" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "한글로 내려받기" })).toBeNull();
     expect(screen.queryByPlaceholderText(PLACEHOLDER)).toBeNull();
 
