@@ -1,4 +1,4 @@
-/* DatePicker — --nv-* 토큰 완전 적용 */
+/* DatePicker — 라이트/다크 모드 대응 */
 
 .wrap {
   position: relative;
@@ -15,27 +15,28 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 14px;
-  border: 1.5px solid var(--nv-side-act);
-  background: var(--nv-side);
-  color: var(--nv-side-ink);
+  border: 1.5px solid var(--nv-line);
+  background: var(--nv-surface);
+  color: var(--nv-ink);
   font-size: 20px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: border-color 150ms;
   text-align: left;
+  font-family: inherit;
 }
 .trigger:hover { border-color: var(--nv-pri); }
 .triggerOpen { border-color: var(--nv-pri); }
 .triggerError { border-color: var(--nv-seal); }
 
 .triggerText { flex: 1; }
-.triggerPlaceholder { color: var(--nv-side-mute); font-size: 18px; }
+.triggerPlaceholder { color: var(--nv-ink-3); font-size: 18px; }
 
 .icon {
   width: 22px;
   height: 22px;
-  color: var(--nv-side-mute);
+  color: var(--nv-ink-3);
   flex: none;
   transition: color 150ms;
 }
@@ -48,12 +49,12 @@
   top: calc(100% + 6px);
   left: 0;
   z-index: 100;
-  background: var(--nv-side-2);
-  border: 1px solid var(--nv-side-act);
+  background: var(--nv-surface);
+  border: 1px solid var(--nv-line);
   border-radius: 18px;
   padding: 14px;
   min-width: 280px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--nv-shadow);
 }
 
 /* ── 네비게이션 ── */
@@ -67,7 +68,7 @@
 .navTitle {
   font-size: 15px;
   font-weight: 700;
-  color: var(--nv-side-ink);
+  color: var(--nv-ink);
 }
 .navBtn {
   width: 30px;
@@ -75,12 +76,12 @@
   border-radius: 8px;
   display: grid;
   place-items: center;
-  color: var(--nv-side-mute);
+  color: var(--nv-ink-3);
   transition: background 150ms, color 150ms;
 }
 .navBtn:hover {
-  background: var(--nv-side);
-  color: var(--nv-side-ink);
+  background: var(--nv-surface-2);
+  color: var(--nv-ink);
 }
 .navBtn svg { width: 16px; height: 16px; }
 
@@ -104,25 +105,26 @@
 .weekday {
   font-size: 12px;
   font-weight: 600;
-  color: var(--nv-side-mute);
+  color: var(--nv-ink-3);
   margin-bottom: 2px;
 }
 
 /* ── 날짜 버튼 ── */
 .day {
   font-size: 14px;
-  color: var(--nv-side-ink);
+  color: var(--nv-ink);
   cursor: pointer;
   transition: background 100ms, color 100ms;
   font-variant-numeric: tabular-nums;
+  font-family: inherit;
 }
 .day:hover:not(:disabled):not(.selected) {
-  background: var(--nv-side);
+  background: var(--nv-surface-2);
 }
 .today {
-  background: var(--nv-side);
+  background: var(--nv-pri-soft);
   font-weight: 700;
-  color: var(--nv-pri);
+  color: var(--nv-pri-ink);
 }
 .selected {
   background: var(--nv-pri) !important;
@@ -130,12 +132,12 @@
   font-weight: 700;
 }
 .disabled {
-  color: var(--nv-side-mute);
+  color: var(--nv-ink-3);
   opacity: 0.4;
   cursor: not-allowed;
 }
 .sun { color: var(--nv-seal); }
-.sat { color: #7ab8f5; }
+.sat { color: #3b82f6; }
 
 /* ── 하단 ── */
 .footer {
@@ -144,23 +146,25 @@
   align-items: center;
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid var(--nv-side-act);
+  border-top: 1px solid var(--nv-line);
 }
 .footerBtn {
   font-size: 13px;
   font-weight: 600;
-  color: var(--nv-side-mute);
+  color: var(--nv-ink-3);
   padding: 4px 8px;
   border-radius: 7px;
   transition: background 150ms, color 150ms;
+  font-family: inherit;
 }
-.footerBtn:hover { background: var(--nv-side); color: var(--nv-seal); }
+.footerBtn:hover { background: var(--nv-surface-2); color: var(--nv-seal); }
 .footerBtnRight {
   font-size: 13px;
   font-weight: 600;
-  color: var(--nv-pri);
+  color: var(--nv-pri-ink);
   padding: 4px 8px;
   border-radius: 7px;
   transition: background 150ms;
+  font-family: inherit;
 }
-.footerBtnRight:hover { background: var(--nv-side); }
+.footerBtnRight:hover { background: var(--nv-surface-2); }

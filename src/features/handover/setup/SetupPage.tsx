@@ -241,7 +241,7 @@ export function SetupPage() {
     return (
       <div className={s.page}>
         <header className={s.topbar}>
-          <LogoLockup height={22} onDark />
+          <LogoLockup height={22} />
           <div className={s.roleTabs}>
             <button type="button" className={s.roleTab} onClick={() => setRole("전임자")}>전임자</button>
             <button type="button" className={`${s.roleTab} ${s.roleTabActive}`}>후임자</button>
@@ -272,7 +272,7 @@ export function SetupPage() {
   if (apiStep === "uploading") {
     return (
       <div className={s.page}>
-        <header className={s.topbar}><LogoLockup height={22} onDark /></header>
+        <header className={s.topbar}><LogoLockup height={22} /></header>
         <div className={s.loadingWrap}>
           <div className={s.loadingDots}><span /><span /><span /></div>
           <div>
@@ -287,7 +287,7 @@ export function SetupPage() {
   // ── 공통 헤더 ──
   const Header = () => (
     <header className={s.topbar}>
-      <LogoLockup height={22} onDark />
+      <LogoLockup height={22} />
       <div className={s.roleTabs}>
         <button type="button" className={`${s.roleTab} ${s.roleTabActive}`}>전임자</button>
         <button type="button" className={s.roleTab} onClick={() => setRole("후임자")}>후임자</button>
