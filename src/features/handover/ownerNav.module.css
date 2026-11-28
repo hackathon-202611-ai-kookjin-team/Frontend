@@ -1,39 +1,226 @@
-/* 전임자 휴대폰 화면의 아래 탭 막대. 토큰은 shared/styles/global.css. */
-.nav {
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 10;
+/* 사이드바 쉘 레이아웃 — 숲과 햇살 테마 */
+
+/* ── 로고 ── */
+.logoSvg { width: 30px; height: 30px; flex: none; }
+.lgBg { fill: var(--sun); }
+.lgBubble { fill: #0e3b2e; }
+.lgArrow { fill: none; stroke: var(--sun); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── 쉘 그리드 ── */
+.shell {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--bg);
-  box-shadow: 0 -1px 0 var(--gray-100);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  grid-template-columns: 252px minmax(0, 1fr);
+  min-height: 100dvh;
 }
 
-.tab {
+/* ── 사이드바 ── */
+.side {
+  background: var(--side);
+  color: var(--side-ink);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 72px max(14px, env(safe-area-inset-left, 0px));
   gap: 4px;
-  min-height: 56px;
-  padding: 6px 8px;
+}
+
+/* ── 로고 브랜드 ── */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: #fff;
+  white-space: nowrap;
+  padding: 0 6px;
+  margin-bottom: 14px;
+}
+.brand b {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+/* ── 역할 전환 탭 ── */
+.role {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  background: var(--side-2);
+  border-radius: 11px;
+  padding: 3px;
+  margin-bottom: 10px;
+}
+.roleTab {
+  text-align: center;
+  text-decoration: none;
+  padding: 7px 0;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--gray-600);
+  color: var(--side-mute);
+  transition: background 150ms, color 150ms;
+}
+.roleActive {
+  background: var(--sun);
+  color: #0e3b2e;
+}
+
+/* ── 내비 그룹 ── */
+.ngrp {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--side-mute);
+  padding: 14px 10px 4px;
+}
+
+/* ── 내비 링크 ── */
+.nav {
+  display: flex;
+  flex-direction: column;
+}
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
   text-decoration: none;
-  transition: color 0.15s var(--ease);
+  color: var(--side-ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 150ms, color 150ms;
+}
+.navLink svg {
+  width: 18px;
+  height: 18px;
+  opacity: 0.9;
+  flex: none;
+}
+.navLink:hover {
+  background: var(--side-2);
+  color: #fff;
+}
+.navActive {
+  background: var(--side-act) !important;
+  color: #fff !important;
+  font-weight: 600;
 }
 
-.tab[aria-current="page"] {
-  color: var(--blue);
+/* ── 하단 진행률 ── */
+.sideFoot {
+  margin-top: auto;
+  padding: 18px 10px 0;
+  display: grid;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--side-mute);
+}
+.sideFoot b {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.progressBar {
+  height: 6px;
+  background: var(--side-2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progressBar i {
+  display: block;
+  height: 100%;
+  background: var(--sun);
+  border-radius: 3px;
+  transition: width 700ms var(--ease);
+}
+.progressLabel { font-size: 12px; }
+.done { color: var(--sun); font-weight: 600; }
+.motto {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--side-mute);
 }
 
-.tab:focus-visible {
-  outline-offset: -3px;
-}
+/* ── 모바일 상단 바 ── */
+.mtop { display: none; }
 
-/* 탭 막대에 가리지 않게 화면 아래에 둘 여백. */
-.spacer {
-  height: calc(56px + env(safe-area-inset-bottom, 0px));
+/* ── 메인 래퍼 ── */
+.mainwrap { min-width: 0; }
+
+/* ── 스크림 ── */
+.scrim { display: none; }
+
+/* ── 반응형: 900px 이하 ── */
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: fixed;
+    z-index: 40;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: min(290px, 86vw);
+    height: auto;
+    transform: translateX(-102%);
+    transition: transform 260ms var(--ease);
+  }
+
+  [data-nav-open] .side {
+    transform: none;
+    box-shadow: 20px 0 60px -20px rgba(0, 0, 0, 0.5);
+  }
+
+  [data-nav-open] .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgba(8, 26, 19, 0.45);
+  }
+
+  .mtop {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    align-items: center;
+    gap: 12px;
+    background: var(--side);
+    color: #fff;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .menuBtn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: var(--side-2);
+    flex: none;
+  }
+  .menuBtn svg { width: 20px; height: 20px; }
+
+  .mtop .brand {
+    margin-bottom: 0;
+    color: #fff;
+  }
+  .mtop .brand svg { width: 26px; height: 26px; }
+  .mtop .brand b { font-size: 18px; }
+
+  .pgLabel {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--side-mute);
+    font-weight: 600;
+  }
 }

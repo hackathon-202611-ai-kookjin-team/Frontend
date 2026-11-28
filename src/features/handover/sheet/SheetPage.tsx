@@ -10,7 +10,7 @@ import type {
   HandoverSectionKey,
 } from "@/domain/types";
 import { DemoNextDay } from "../DemoNextDay";
-import { OwnerNav } from "../OwnerNav";
+import { OwnerShell } from "../OwnerNav";
 import { HwpxDownloadButton } from "../HwpxDownloadButton";
 import { VoiceEditPanel } from "./VoiceEditPanel";
 import s from "./sheet.module.css";
@@ -87,26 +87,32 @@ export function SheetPage({ handoverId }: Props) {
     },
   });
 
+  const daysLeft = handover
+    ? Math.max(0, Math.ceil((new Date(handover.departure_date).getTime() - Date.now()) / 86400000))
+    : undefined;
+
   if (isLoading && !sheet) {
     return (
-      <div className={s.page}>
-        <div className={s.stateBox}>
-          <p className={s.stateText}>인수인계서를 불러오는 중이에요…</p>
+      <OwnerShell handoverId={handoverId} title={handover?.title} progress={handover?.progress} daysLeft={daysLeft}>
+        <div className={s.page}>
+          <div className={s.stateBox}>
+            <p className={s.stateText}>인수인계서를 불러오는 중이에요…</p>
+          </div>
         </div>
-        <OwnerNav handoverId={handoverId} />
-      </div>
+      </OwnerShell>
     );
   }
 
   if (!sheet) {
     return (
-      <div className={s.page}>
-        <div className={s.stateBox}>
-          <p className={s.stateText}>{handoverErrorMessage(error)}</p>
-          <button className={s.stateBtn} onClick={() => void refetch()}>다시 시도</button>
+      <OwnerShell handoverId={handoverId} title={handover?.title} progress={handover?.progress} daysLeft={daysLeft}>
+        <div className={s.page}>
+          <div className={s.stateBox}>
+            <p className={s.stateText}>{handoverErrorMessage(error)}</p>
+            <button className={s.stateBtn} onClick={() => void refetch()}>다시 시도</button>
+          </div>
         </div>
-        <OwnerNav handoverId={handoverId} />
-      </div>
+      </OwnerShell>
     );
   }
 
@@ -156,6 +162,7 @@ export function SheetPage({ handoverId }: Props) {
   const handleApproveConfirm = () => { approveMut.mutate(acceptGaps); };
 
   return (
+    <OwnerShell handoverId={handoverId} title={handover?.title} progress={handover?.progress ?? (sheet.progress / 100)} daysLeft={daysLeft}>
     <div className={s.page}>
       {/* ══ 웹 헤더 ══ */}
       <header className={`${s.webHeader} ${s.webOnly}`}>
@@ -471,7 +478,6 @@ export function SheetPage({ handoverId }: Props) {
       )}
 
       {isDemo && <div className={s.phoneOnly}><DemoNextDay handoverId={handoverId} /></div>}
-      <OwnerNav handoverId={handoverId} />
 
       {/* ══ 승인 모달 ══ */}
       {showApproveModal && (
@@ -487,6 +493,7 @@ export function SheetPage({ handoverId }: Props) {
         />
       )}
     </div>
+    </OwnerShell>
   );
 }
 

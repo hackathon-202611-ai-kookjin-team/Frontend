@@ -1,70 +1,120 @@
-/* 시안 C "면접 대화" 토큰. 판정 색은 항상 글자·모양과 함께 쓴다. */
+/* 숲과 햇살 토큰. 초록 = 누를 수 있는 것·질문, 노란 형광펜 = 전임자가 한 말, 빨강 = 확인 도장만. */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
+
 :root {
-  --bg: #ffffff;
-  --gray-25: #fbfcfd;
-  --gray-50: #f4f6f9;
-  --gray-100: #ebeef3;
-  --gray-200: #dce1e8;
-  --gray-400: #9aa3b0;
-  --gray-600: #5f6876;
-  --text: #18202c;
-  /* 종이가 놓이는 책상 */
-  --desk: #e9edf3;
+  --side: #0e3b2e;
+  --side-2: #164a3a;
+  --side-ink: #d3e6db;
+  --side-mute: #82ab96;
+  --side-act: #1f7a57;
 
-  --blue: #2e5bff;
-  --blue-600: #1f45d6;
-  --blue-50: #edf2ff;
-  --blue-100: #d9e3ff;
+  --desk: #f4f6f1;
+  --surface: #ffffff;
+  --surface-2: #eff2ec;
+  --line: #e1e6dd;
 
-  --ok: #0e9f6e;
-  --ok-50: #e6f7f0;
-  --part: #c46a00;
-  --part-50: #fff3e2;
-  --no: #e5484d;
+  --ink: #15231c;
+  --ink-2: #4a5b52;
+  --ink-3: #84948b;
+
+  --pri: #1f7a57;
+  --on-pri: #ffffff;
+  --pri-600: #17644a;
+  --pri-ink: #17644a;
+  --pri-soft: #e5f1eb;
+  --pri-hl: rgba(31, 122, 87, 0.16);
+
+  --sun: #ffe27a;
+  --sun-ink: #6b4f00;
+  --mark: rgba(255, 214, 64, 0.55);
+
+  --seal: #d6453d;
+  --warn: #a06200;
+
+  --env: #e9eee6;
+  --env-front: #dfe6dc;
+  --env-flap: #d1dbcd;
+
+  /* 호환 별칭 — 기존 컴포넌트가 참조하는 토큰 */
+  --bg: var(--surface);
+  --text: var(--ink);
+  --gray-25: var(--surface-2);
+  --gray-50: var(--surface-2);
+  --gray-100: var(--line);
+  --gray-200: var(--line);
+  --gray-400: var(--ink-3);
+  --gray-600: var(--ink-2);
+  --ok: var(--pri);
+  --ok-50: var(--pri-soft);
+  --no: var(--seal);
   --no-50: #fdecec;
+  --blue: var(--pri);
+  --blue-600: var(--pri-600);
+  --blue-50: var(--pri-soft);
+  --blue-100: var(--pri-soft);
 
-  --code-bg: #121b28;
-  --code-text: #a8b4c7;
-  --code-num: #4e5b70;
-
-  --r-card: 18px;
-  --r-control: 16px;
+  --r-card: 20px;
+  --r-control: 14px;
   --r-chip: 8px;
 
-  --shadow-card: 0 0 0 1px var(--gray-100);
-  --shadow-float: 0 20px 50px -24px rgba(24, 32, 44, 0.35);
+  --shadow-card: 0 1px 2px rgba(10, 40, 25, 0.05), 0 12px 32px -16px rgba(10, 40, 25, 0.18);
+  --shadow-float: var(--shadow-card);
 
-  --sans: "SUIT Variable", "SUIT", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --ui: "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", "맑은 고딕", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --sans: var(--ui);
   --mono: "Fira Code", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* 표시의 색: 종이의 형광펜·깃발과 판단 버튼이 같은 색을 나눠 쓴다. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --side: #0a2a20; --side-2: #12382b; --side-ink: #cfe2d7; --side-mute: #6f9583; --side-act: #1f7a57;
+    --desk: #0f1512; --surface: #161d19; --surface-2: #1d2621; --line: #2a352f;
+    --ink: #e8f0eb; --ink-2: #afc0b6; --ink-3: #7c8d84;
+    --pri: #4fbf8f; --on-pri: #0a2a20; --pri-600: #6bd0a3; --pri-ink: #8edbb8; --pri-soft: #163126; --pri-hl: rgba(79, 191, 143, 0.22);
+    --sun: #ffe27a; --sun-ink: #ffe9a3; --mark: rgba(255, 214, 64, 0.28);
+    --seal: #ff6b63; --warn: #f2b35b;
+    --env: #1f2924; --env-front: #1b241f; --env-flap: #18201b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --side: #0a2a20; --side-2: #12382b; --side-ink: #cfe2d7; --side-mute: #6f9583; --side-act: #1f7a57;
+  --desk: #0f1512; --surface: #161d19; --surface-2: #1d2621; --line: #2a352f;
+  --ink: #e8f0eb; --ink-2: #afc0b6; --ink-3: #7c8d84;
+  --pri: #4fbf8f; --on-pri: #0a2a20; --pri-600: #6bd0a3; --pri-ink: #8edbb8; --pri-soft: #163126; --pri-hl: rgba(79, 191, 143, 0.22);
+  --sun: #ffe27a; --sun-ink: #ffe9a3; --mark: rgba(255, 214, 64, 0.28);
+  --seal: #ff6b63; --warn: #f2b35b;
+  --env: #1f2924; --env-front: #1b241f; --env-flap: #18201b;
+  color-scheme: dark;
+}
+
+/* 판정 색 — 기존 [data-tone] 사용 컴포넌트 호환 */
 [data-tone] {
-  --tone: var(--gray-600);
-  --tone-50: var(--gray-100);
-  --hl: rgba(24, 32, 44, 0.075);
+  --tone: var(--ink-2);
+  --tone-50: var(--surface-2);
+  --hl: rgba(21, 35, 28, 0.075);
 }
 [data-tone="ask"] {
-  --tone: var(--blue);
-  --tone-50: var(--blue-50);
-  --hl: rgba(46, 91, 255, 0.17);
+  --tone: var(--pri);
+  --tone-50: var(--pri-soft);
+  --hl: var(--pri-hl);
 }
 [data-tone="understood"] {
-  --tone: var(--ok);
-  --tone-50: var(--ok-50);
-  --hl: rgba(14, 159, 110, 0.19);
+  --tone: var(--pri);
+  --tone-50: var(--pri-soft);
+  --hl: var(--pri-hl);
 }
 [data-tone="partial"] {
-  --tone: var(--part);
-  --tone-50: var(--part-50);
-  --hl: rgba(236, 152, 28, 0.27);
+  --tone: var(--warn);
+  --tone-50: #fff3e2;
+  --hl: rgba(160, 98, 0, 0.18);
 }
 [data-tone="not_explained"] {
-  --tone: var(--no);
-  --tone-50: var(--no-50);
-  --hl: rgba(229, 72, 77, 0.15);
+  --tone: var(--seal);
+  --tone-50: #fdecec;
+  --hl: rgba(214, 69, 61, 0.15);
 }
 
 *,
@@ -82,11 +132,12 @@ body,
 }
 
 body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--sans);
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--ui);
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -115,7 +166,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--pri);
   outline-offset: 2px;
   border-radius: 8px;
 }

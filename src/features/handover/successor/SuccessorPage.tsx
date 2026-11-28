@@ -72,7 +72,7 @@ export function SuccessorPage({ handoverId }: Props) {
       {/* 헤더 */}
       <header className={s.header}>
         <div className={s.headerLeft}>
-          <span className={s.logo}>넘겨줘</span>
+          <a href="/handover" className={s.logo}>넘겨줘</a>
           {sheetData && (
             <div className={s.headerMeta}>
               <strong className={s.title}>{sheetData.tasks[0]?.name ?? "인수인계서"}</strong>

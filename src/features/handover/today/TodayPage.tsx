@@ -8,7 +8,7 @@ import { ApiError } from "@/services/api/ExplainApi";
 import type { HandoverQuestion, HandoverTurn, HandoverAnswerResult } from "@/domain/types";
 import { AnchorHighlight } from "../AnchorHighlight";
 import { DemoNextDay } from "../DemoNextDay";
-import { OwnerNav } from "../OwnerNav";
+import { OwnerShell } from "../OwnerNav";
 import s from "./today.module.css";
 
 export function TodayPage({ handoverId }: { handoverId: string }) {
@@ -39,44 +39,55 @@ export function TodayPage({ handoverId }: { handoverId: string }) {
   // task_name별로 묶기
   const groups = groupByTask(today.questions);
 
+  const daysLeft = handover
+    ? Math.max(0, Math.ceil((new Date(handover.departure_date).getTime() - Date.now()) / 86400000))
+    : undefined;
+
   return (
-    <div className={s.page}>
-      {/* 요약 카드 */}
-      {handover && (
-        <Link to={`/handover/${handoverId}/document`} className={s.summaryCard}>
-          <span className={s.summaryTitle}>인수인계서 {Math.round(handover.progress * 100)}% 찼어요</span>
-          <span className={s.summaryMeta}>누르면 인수인계서 보기</span>
-        </Link>
-      )}
-
-      {/* 오늘 헤더 */}
-      <div className={s.todayHeader}>
-        <span className={s.todayTitle}>오늘의 질문</span>
-        <span className={s.todayMeta}>
-          {today.done}/{today.total}개 · 약 {today.estimated_minutes}분
-        </span>
-      </div>
-
-      {/* 업무별 질문 목록 */}
-      {groups.map(({ taskName, questions }) => (
-        <div key={taskName} className={s.taskGroup}>
-          <span className={s.taskName}>{taskName}</span>
-          <div className={s.questionList}>
-            {questions.map((q) => (
-              <QuestionCard
-                key={q.id}
-                handoverId={handoverId}
-                question={q}
-                onAnswered={invalidate}
-              />
-            ))}
+    <OwnerShell
+      handoverId={handoverId}
+      title={handover?.title}
+      progress={handover?.progress}
+      daysLeft={daysLeft}
+    >
+      <main className={s.page}>
+        {/* 페이지 헤더 */}
+        <div className={s.ph}>
+          <div>
+            <h1 className={s.phTitle}>오늘의 질문</h1>
+            <p className={s.phSub}>
+              {today.done}/{today.total}개 · 약 {today.estimated_minutes}분
+            </p>
           </div>
+          {handover && (
+            <Link to={`/handover/${handoverId}/document`} className={s.docLink}>
+              인수인계서 {Math.round(handover.progress * 100)}%
+            </Link>
+          )}
         </div>
-      ))}
 
-      {handover?.demo && <DemoNextDay handoverId={handoverId} />}
-      <OwnerNav handoverId={handoverId} />
-    </div>
+        {/* 업무별 질문 목록 */}
+        <div className={s.qlist}>
+          {groups.map(({ taskName, questions }) => (
+            <div key={taskName} className={s.taskGroup}>
+              <span className={s.taskName}>{taskName}</span>
+              <div className={s.questionList}>
+                {questions.map((q) => (
+                  <QuestionCard
+                    key={q.id}
+                    handoverId={handoverId}
+                    question={q}
+                    onAnswered={invalidate}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {handover?.demo && <DemoNextDay handoverId={handoverId} />}
+      </main>
+    </OwnerShell>
   );
 }
 
@@ -370,58 +381,73 @@ function DonePage({
     q.turns.filter((t) => t.status === "answered"),
   ).length;
 
+  const daysLeft = handover
+    ? Math.max(0, Math.ceil((new Date(handover.departure_date).getTime() - Date.now()) / 86400000))
+    : undefined;
+
   return (
-    <div className={s.donePage}>
-      <h1 className={s.doneTitle}>오늘은 끝났어요</h1>
-
-      <div className={s.doneStats}>
-        <div className={s.statRow}>
-          <span>오늘 답한 질문</span>
-          <span className={s.statVal}>{today.done}개</span>
+    <OwnerShell
+      handoverId={handoverId}
+      title={handover?.title}
+      progress={handover?.progress}
+      daysLeft={daysLeft}
+    >
+      <main className={s.page}>
+        <div className={s.ph}>
+          <h1 className={s.phTitle}>오늘은 끝났어요 🎉</h1>
         </div>
-        {addedCount > 0 && (
-          <div className={s.statRow}>
-            <span>인수인계서에 늘어난 문장</span>
-            <span className={s.statVal}>{addedCount}개</span>
-          </div>
-        )}
-        {handover && (
-          <div className={s.statRow}>
-            <span>인수인계서</span>
-            <span className={s.statVal}>{Math.round(handover.progress * 100)}%</span>
-          </div>
-        )}
-        {tomorrowCount !== null && tomorrowCount > 0 && (
-          <div className={s.statRow}>
-            <span>내일 질문</span>
-            <span className={s.statVal}>{tomorrowCount}개</span>
-          </div>
-        )}
-      </div>
 
-      {/* 업무별 진행률 */}
-      {handover && handover.tasks.length > 0 && (
-        <div className={s.taskProgressList}>
-          {handover.tasks.map((task) => (
-            <div key={task.id} className={s.taskProgressRow}>
-              <span className={s.taskProgressLabel}>{task.name}</span>
-              <div className={s.progressBar}>
-                <div className={s.progressFill} style={{ width: `${Math.round(task.progress * 100)}%` }} />
-              </div>
+        <div className={s.doneNote}>
+          <b>오늘 수고하셨어요!</b>
+          <div className={s.doneStats}>
+            <div className={s.statRow}>
+              <span>오늘 답한 질문</span>
+              <span className={s.statVal}>{today.done}개</span>
             </div>
-          ))}
+            {addedCount > 0 && (
+              <div className={s.statRow}>
+                <span>인수인계서에 늘어난 문장</span>
+                <span className={s.statVal}>{addedCount}개</span>
+              </div>
+            )}
+            {handover && (
+              <div className={s.statRow}>
+                <span>인수인계서</span>
+                <span className={s.statVal}>{Math.round(handover.progress * 100)}%</span>
+              </div>
+            )}
+            {tomorrowCount !== null && tomorrowCount > 0 && (
+              <div className={s.statRow}>
+                <span>내일 질문</span>
+                <span className={s.statVal}>{tomorrowCount}개</span>
+              </div>
+            )}
+          </div>
         </div>
-      )}
 
-      <div className={s.doneActions}>
-        <Link to={`/handover/${handoverId}/document`} className={s.primaryBtn}>
-          인수인계서 보기
-        </Link>
-      </div>
+        {/* 업무별 진행률 */}
+        {handover && handover.tasks.length > 0 && (
+          <div className={s.taskProgressList}>
+            {handover.tasks.map((task) => (
+              <div key={task.id} className={s.taskProgressRow}>
+                <span className={s.taskProgressLabel}>{task.name}</span>
+                <div className={s.progressBar}>
+                  <div className={s.progressFill} style={{ width: `${Math.round(task.progress * 100)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
-      {handover?.demo && <DemoNextDay handoverId={handoverId} />}
-      <OwnerNav handoverId={handoverId} />
-    </div>
+        <div className={s.doneActions}>
+          <Link to={`/handover/${handoverId}/document`} className={s.primaryBtn}>
+            인수인계서 보기
+          </Link>
+        </div>
+
+        {handover?.demo && <DemoNextDay handoverId={handoverId} />}
+      </main>
+    </OwnerShell>
   );
 }
 

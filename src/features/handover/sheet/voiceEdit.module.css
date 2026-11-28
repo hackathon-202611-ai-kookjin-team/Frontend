@@ -1,21 +1,21 @@
-/* 말로 고치기 패널 (이슈 #17) */
+/* 말로 고치�??�널 (?�슈 #17) */
 
-/* ── 인라인 바 (idle·recording·proposing·applying) ── */
+/* ?�?� ?�라??�?(idle·recording·proposing·applying) ?�?� */
 .inlineBar {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
   border-radius: var(--r-card);
-  background: var(--blue-50);
-  border: 1.5px solid var(--blue-100);
+  background: var(--pri-soft);
+  border: 1.5px solid var(--pri-soft);
   flex-wrap: wrap;
 }
 
 .selInfo {
   font-size: 13px;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--pri);
   flex: 1;
 }
 
@@ -25,12 +25,12 @@
   align-items: center;
 }
 
-/* ── 녹음 중 점멸 ── */
+/* ?�?� ?�음 �??�멸 ?�?� */
 .recordingDot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--no);
+  background: var(--seal);
   flex-shrink: 0;
   animation: blink 1s ease-in-out infinite;
 }
@@ -39,27 +39,27 @@
   50%       { opacity: 0.25; }
 }
 
-/* ── 패널 (proposal·error) ── */
+/* ?�?� ?�널 (proposal·error) ?�?� */
 .panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 14px 16px;
   border-radius: var(--r-card);
-  background: var(--bg);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
 }
 
-/* ── 받아쓴 말 ── */
+/* ?�?� 받아??�??�?� */
 .instruction {
   font-size: 13px;
-  color: var(--gray-600);
+  color: var(--ink-2);
   margin: 0;
   line-height: 1.55;
   font-style: italic;
 }
 
-/* ── 전/후 비교 ── */
+/* ?�?� ????비교 ?�?� */
 .compareBlock {
   display: flex;
   flex-direction: column;
@@ -91,7 +91,7 @@
 .afterText {
   font-size: 14px;
   line-height: 1.65;
-  color: var(--text);
+  color: var(--ink);
   font-weight: 700;
   margin: 0;
 }
@@ -99,12 +99,12 @@
 .deleteNote {
   font-size: 14px;
   line-height: 1.65;
-  color: var(--no);
+  color: var(--seal);
   font-weight: 600;
   margin: 0;
 }
 
-/* ── fallback 안내 ── */
+/* ?�?� fallback ?�내 ?�?� */
 .fallbackMsg {
   font-size: 13px;
   color: var(--part);
@@ -112,15 +112,15 @@
   margin: 0;
 }
 
-/* ── 오류 ── */
+/* ?�?� ?�류 ?�?� */
 .errorMsg {
   font-size: 13px;
-  color: var(--no);
+  color: var(--seal);
   font-weight: 600;
   margin: 0;
 }
 
-/* ── 버튼들 ── */
+/* ?�?� 버튼???�?� */
 .panelActions {
   display: flex;
   gap: 8px;
@@ -131,7 +131,7 @@
   padding: 7px 16px;
   border-radius: var(--r-control);
   border: none;
-  background: var(--blue);
+  background: var(--pri);
   font-size: 13px;
   font-weight: 700;
   color: #fff;
@@ -142,7 +142,7 @@
   padding: 7px 16px;
   border-radius: var(--r-control);
   border: none;
-  background: var(--no);
+  background: var(--seal);
   font-size: 13px;
   font-weight: 700;
   color: #fff;
@@ -153,7 +153,7 @@
   padding: 7px 18px;
   border-radius: var(--r-control);
   border: none;
-  background: var(--blue);
+  background: var(--pri);
   font-size: 13px;
   font-weight: 700;
   color: #fff;
@@ -163,38 +163,38 @@
 .btnRetry {
   padding: 7px 14px;
   border-radius: var(--r-control);
-  border: 1.5px solid var(--gray-200);
-  background: var(--bg);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
   font-size: 13px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--ink);
   cursor: pointer;
 }
 
 .btnCancel {
   padding: 7px 14px;
   border-radius: var(--r-control);
-  border: 1.5px solid var(--gray-200);
-  background: var(--bg);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
   font-size: 13px;
   font-weight: 600;
-  color: var(--gray-600);
+  color: var(--ink-2);
   cursor: pointer;
 }
 
-/* ── 문장 선택 강조 (SheetPage에서 쓸 클래스) ── */
+/* ?�?� 문장 ?�택 강조 (SheetPage?�서 ???�래?? ?�?� */
 .sentenceSelected {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--pri);
   outline-offset: 2px;
   border-radius: var(--r-card);
-  background: var(--blue-50);
+  background: var(--pri-soft);
 }
 
-/* ── 반영 직후 강조 애니메이션 ── */
+/* ?�?� 반영 직후 강조 ?�니메이???�?� */
 .sentenceHighlight {
   animation: highlight 1.8s ease-out forwards;
 }
 @keyframes highlight {
-  0%   { background: var(--blue-50); }
+  0%   { background: var(--pri-soft); }
   100% { background: transparent; }
 }

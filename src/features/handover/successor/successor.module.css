@@ -2,17 +2,17 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--gray-25, #fafafa);
+  background: var(--desk);
 }
 
-/* ── 헤더 ── */
+/* ?�?� ?�더 ?�?� */
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 12px 24px;
   background: #fff;
-  border-bottom: 1px solid var(--gray-200, #e5e7eb);
+  border-bottom: 1px solid var(--line);
   gap: 16px;
   flex-wrap: wrap;
 }
@@ -26,13 +26,13 @@
 .logo {
   font-size: 15px;
   font-weight: 700;
-  color: var(--color-primary, #3b82f6);
+  color: var(--pri));
 }
 
 .title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--gray-900, #111);
+  color: var(--ink);
 }
 
 .headerMeta {
@@ -48,10 +48,10 @@
 
 .tabBtn {
   padding: 7px 16px;
-  border: 1.5px solid var(--gray-300, #d1d5db);
+  border: 1.5px solid var(--line);
   border-radius: 20px;
   background: transparent;
-  color: var(--gray-700, #374151);
+  color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -59,12 +59,12 @@
 }
 
 .tabBtnActive {
-  background: var(--color-primary, #3b82f6);
-  border-color: var(--color-primary, #3b82f6);
+  background: var(--pri));
+  border-color: var(--pri));
   color: #fff;
 }
 
-/* ── 본문 2단 레이아웃 ── */
+/* ?�?� 본문 2???�이?�웃 ?�?� */
 .body {
   flex: 1;
   display: grid;
@@ -92,7 +92,7 @@
   top: 24px;
 }
 
-/* ── 인수인계서 패널 ── */
+/* ?�?� ?�수?�계???�널 ?�?� */
 .sheetWrap {
   display: flex;
   flex-direction: column;
@@ -102,7 +102,7 @@
 .taskSection {
   background: #fff;
   border-radius: 12px;
-  border: 1px solid var(--gray-200, #e5e7eb);
+  border: 1px solid var(--line);
   padding: 20px 24px;
 }
 
@@ -110,7 +110,7 @@
   font-size: 16px;
   font-weight: 700;
   margin: 0 0 16px;
-  color: var(--gray-900, #111);
+  color: var(--ink);
 }
 
 .sectionBlock {
@@ -120,7 +120,7 @@
 .sectionLabel {
   font-size: 12px;
   font-weight: 600;
-  color: var(--gray-500, #6b7280);
+  color: var(--surface-2);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin: 0 0 8px;
@@ -138,9 +138,9 @@
 .sentence {
   padding: 10px 14px;
   border-radius: 8px;
-  background: var(--gray-50, #f9fafb);
+  background: var(--surface-2);
   font-size: 14px;
-  color: var(--gray-800, #1f2937);
+  color: var(--ink);
   line-height: 1.6;
   display: flex;
   flex-wrap: wrap;
@@ -150,16 +150,16 @@
 }
 
 .sentenceHighlight {
-  background: var(--blue-50, #eff6ff);
-  border: 1.5px solid var(--blue-300, #93c5fd);
+  background: var(--pri-soft);
+  border: 1.5px solid var(--pri);
 }
 
 .badge {
   font-size: 11px;
   padding: 2px 7px;
   border-radius: 10px;
-  background: var(--gray-200, #e5e7eb);
-  color: var(--gray-600, #4b5563);
+  background: var(--line);
+  color: var(--ink-2);
   white-space: nowrap;
 }
 
@@ -176,16 +176,16 @@
   font-size: 11px;
   padding: 2px 7px;
   border-radius: 10px;
-  background: var(--blue-100, #dbeafe);
-  color: var(--blue-800, #1e40af);
+  background: var(--pri-soft);
+  color: var(--pri-ink);
   white-space: nowrap;
 }
 
-/* ── 물어보기 패널 ── */
+/* ?�?� 물어보기 ?�널 ?�?� */
 .askWrap {
   background: #fff;
   border-radius: 12px;
-  border: 1px solid var(--gray-200, #e5e7eb);
+  border: 1px solid var(--line);
   padding: 20px 20px 16px;
   display: flex;
   flex-direction: column;
@@ -196,12 +196,12 @@
   font-size: 15px;
   font-weight: 700;
   margin: 0;
-  color: var(--gray-900, #111);
+  color: var(--ink);
 }
 
 .askDesc {
   font-size: 12px;
-  color: var(--gray-500, #6b7280);
+  color: var(--surface-2);
   margin: 0;
 }
 
@@ -214,7 +214,7 @@
 
 .bubbleQuestion {
   align-self: flex-end;
-  background: var(--color-primary, #3b82f6);
+  background: var(--pri));
   color: #fff;
   padding: 10px 16px;
   border-radius: 18px 18px 4px 18px;
@@ -231,7 +231,7 @@
 .answerText {
   margin: 0;
   font-size: 14px;
-  color: var(--gray-800, #1f2937);
+  color: var(--ink);
   line-height: 1.6;
 }
 
@@ -243,7 +243,7 @@
 
 .basisLink {
   font-size: 12px;
-  color: var(--color-primary, #3b82f6);
+  color: var(--pri));
   text-decoration: underline;
   cursor: pointer;
 }
@@ -252,7 +252,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--gray-100, #f3f4f6);
+  background: var(--line);
   border-radius: 8px;
   padding: 8px 12px;
 }
@@ -264,7 +264,7 @@
 
 .audioQuote {
   font-size: 12px;
-  color: var(--gray-500, #6b7280);
+  color: var(--surface-2);
   font-style: italic;
   max-width: 160px;
   overflow: hidden;
@@ -276,21 +276,21 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  background: var(--gray-50, #f9fafb);
+  background: var(--surface-2);
   border-radius: 10px;
   padding: 12px 14px;
-  border-left: 3px solid var(--gray-300, #d1d5db);
+  border-left: 3px solid var(--line);
 }
 
 .forwardedArrow {
   font-size: 16px;
-  color: var(--gray-500, #6b7280);
+  color: var(--surface-2);
   margin-top: 1px;
 }
 
 .forwardedDesc {
   font-size: 13px;
-  color: var(--gray-600, #4b5563);
+  color: var(--ink-2);
   margin: 4px 0 0;
   line-height: 1.5;
 }
@@ -304,7 +304,7 @@
 .input {
   flex: 1;
   padding: 10px 14px;
-  border: 1.5px solid var(--gray-300, #d1d5db);
+  border: 1.5px solid var(--line);
   border-radius: 24px;
   font-size: 14px;
   outline: none;
@@ -312,14 +312,14 @@
 }
 
 .input:focus {
-  border-color: var(--color-primary, #3b82f6);
+  border-color: var(--pri));
 }
 
 .sendBtn {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--color-primary, #3b82f6);
+  background: var(--pri));
   color: #fff;
   border: none;
   font-size: 18px;
@@ -336,11 +336,11 @@
   cursor: not-allowed;
 }
 
-/* ── 넘긴 질문 패널 ── */
+/* ?�?� ?�긴 질문 ?�널 ?�?� */
 .askedWrap {
   background: #fff;
   border-radius: 12px;
-  border: 1px solid var(--gray-200, #e5e7eb);
+  border: 1px solid var(--line);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -351,7 +351,7 @@
   font-size: 15px;
   font-weight: 700;
   margin: 0;
-  color: var(--gray-900, #111);
+  color: var(--ink);
 }
 
 .askedList {
@@ -365,7 +365,7 @@
 
 .askedItem {
   padding: 12px 14px;
-  border: 1px solid var(--gray-200, #e5e7eb);
+  border: 1px solid var(--line);
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -380,13 +380,13 @@
 .askedQ {
   margin: 0;
   font-size: 14px;
-  color: var(--gray-800, #1f2937);
+  color: var(--ink);
   line-height: 1.4;
 }
 
 .statusPending {
   font-size: 12px;
-  color: var(--gray-500, #6b7280);
+  color: var(--surface-2);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -401,7 +401,7 @@
 .reaskBtn {
   align-self: flex-start;
   font-size: 12px;
-  color: var(--color-primary, #3b82f6);
+  color: var(--pri));
   background: none;
   border: none;
   padding: 0;
@@ -409,11 +409,11 @@
   text-decoration: underline;
 }
 
-/* ── 공통 ── */
+/* ?�?� 공통 ?�?� */
 .hint {
   margin: 0;
   font-size: 14px;
-  color: var(--gray-500, #6b7280);
+  color: var(--surface-2);
   padding: 16px 0;
 }
 
