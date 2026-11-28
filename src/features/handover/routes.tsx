@@ -4,10 +4,11 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import { saveHandoverToken } from "@/services/api/handoverToken";
 import { HandoverPlaceholder } from "./HandoverPlaceholder";
 import { OwnerNav } from "./OwnerNav";
+import { HandoverHomePage } from "./HandoverHomePage";
 
 /** /handover — 넘겨줘 첫 화면(#3) */
 export function HandoverHomeRoute() {
-  return <HandoverPlaceholder title="넘겨줘" issue={3} link={{ to: "/handover/new", label: "인수인계 시작하기" }} />;
+  return <HandoverHomePage />;
 }
 
 /** /handover/new — 시작 설정(#4) */
