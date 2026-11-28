@@ -40,6 +40,8 @@ import type {
   HandoverSheet,
   HandoverSuccessorSheet,
   HandoverToday,
+  HandoverVoiceEditProposal,
+  HandoverVoiceEditApplyResult,
   UpdateHandoverPlanInput,
   UpdateHandoverTasksInput,
 } from "@/domain/types";
@@ -493,6 +495,20 @@ export class HttpExplainApi implements ExplainApi {
   }
   handoverExportUrl(id: string, role: HandoverRole = "owner") {
     return this.handoverMediaUrl(id, `/api/handovers/${enc(id)}/export.hwpx`, role);
+  }
+  async proposeHandoverVoiceEdit(id: string, sentenceIds: string[], input: HandoverAnswerInput) {
+    const form = new FormData();
+    form.append("sentence_ids", JSON.stringify(sentenceIds));
+    if (input.audio) form.append("audio", input.audio, "recording.webm");
+    if (input.duration_sec !== undefined) form.append("duration_sec", String(input.duration_sec));
+    if (input.device_transcript) form.append("device_transcript", input.device_transcript);
+    return this.handover<HandoverVoiceEditProposal>(id, "owner", "/document/voice-edit/propose", { method: "POST", body: form });
+  }
+  applyHandoverVoiceEdit(id: string, proposalId: string) {
+    return this.handover<HandoverVoiceEditApplyResult>(id, "owner", `/document/voice-edit/proposals/${enc(proposalId)}/apply`, { method: "POST" });
+  }
+  async discardHandoverVoiceEdit(id: string, proposalId: string) {
+    await this.handover<unknown>(id, "owner", `/document/voice-edit/proposals/${enc(proposalId)}`, { method: "DELETE" });
   }
 }
 

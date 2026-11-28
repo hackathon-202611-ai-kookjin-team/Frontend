@@ -1,0 +1,200 @@
+/* 말로 고치기 패널 (이슈 #17) */
+
+/* ── 인라인 바 (idle·recording·proposing·applying) ── */
+.inlineBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--r-card);
+  background: var(--blue-50);
+  border: 1.5px solid var(--blue-100);
+  flex-wrap: wrap;
+}
+
+.selInfo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--blue);
+  flex: 1;
+}
+
+.barActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ── 녹음 중 점멸 ── */
+.recordingDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--no);
+  flex-shrink: 0;
+  animation: blink 1s ease-in-out infinite;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.25; }
+}
+
+/* ── 패널 (proposal·error) ── */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-card);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+}
+
+/* ── 받아쓴 말 ── */
+.instruction {
+  font-size: 13px;
+  color: var(--gray-600);
+  margin: 0;
+  line-height: 1.55;
+  font-style: italic;
+}
+
+/* ── 전/후 비교 ── */
+.compareBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.compareSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.compareLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gray-400);
+  text-transform: uppercase;
+}
+
+.beforeText {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--gray-400);
+  text-decoration: line-through;
+  margin: 0;
+}
+
+.afterText {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text);
+  font-weight: 700;
+  margin: 0;
+}
+
+.deleteNote {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--no);
+  font-weight: 600;
+  margin: 0;
+}
+
+/* ── fallback 안내 ── */
+.fallbackMsg {
+  font-size: 13px;
+  color: var(--part);
+  font-weight: 600;
+  margin: 0;
+}
+
+/* ── 오류 ── */
+.errorMsg {
+  font-size: 13px;
+  color: var(--no);
+  font-weight: 600;
+  margin: 0;
+}
+
+/* ── 버튼들 ── */
+.panelActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btnRecord {
+  padding: 7px 16px;
+  border-radius: var(--r-control);
+  border: none;
+  background: var(--blue);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.btnStop {
+  padding: 7px 16px;
+  border-radius: var(--r-control);
+  border: none;
+  background: var(--no);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.btnApply {
+  padding: 7px 18px;
+  border-radius: var(--r-control);
+  border: none;
+  background: var(--blue);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.btnRetry {
+  padding: 7px 14px;
+  border-radius: var(--r-control);
+  border: 1.5px solid var(--gray-200);
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.btnCancel {
+  padding: 7px 14px;
+  border-radius: var(--r-control);
+  border: 1.5px solid var(--gray-200);
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-600);
+  cursor: pointer;
+}
+
+/* ── 문장 선택 강조 (SheetPage에서 쓸 클래스) ── */
+.sentenceSelected {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: var(--r-card);
+  background: var(--blue-50);
+}
+
+/* ── 반영 직후 강조 애니메이션 ── */
+.sentenceHighlight {
+  animation: highlight 1.8s ease-out forwards;
+}
+@keyframes highlight {
+  0%   { background: var(--blue-50); }
+  100% { background: transparent; }
+}

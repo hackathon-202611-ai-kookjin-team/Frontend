@@ -1059,3 +1059,19 @@ export interface HandoverAsked {
   status: "pending" | "answered";
   asked_at: string;
 }
+
+// §8-6 말로 고치기(이슈 #17)
+
+/** 말로 고치기 제안 결과. `fallback: true`이고 `before`===`after`이면 AI가 고치지 못한 것. */
+export interface HandoverVoiceEditProposal {
+  proposal_id: string;
+  instruction: string;
+  before: string[];
+  after: string[];
+  fallback: boolean;
+}
+
+/** `applyHandoverVoiceEdit` 응답: 반영된 문장 id 목록. */
+export interface HandoverVoiceEditApplyResult {
+  updated_sentence_ids: string[];
+}

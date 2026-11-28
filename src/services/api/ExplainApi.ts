@@ -185,6 +185,19 @@ export interface HandoverApi {
   handoverMediaUrl(id: string, path: string, role?: HandoverRole): string;
   /** 한글(HWPX) 내려받기 주소. `<a href={…} download>`에 바로 쓴다. `?token=`이 실려 있어 헤더 없이 내려받힌다. */
   handoverExportUrl(id: string, role?: HandoverRole): string;
+  /** 말로 고치기: 선택 문장(1~5개, 같은 업무)을 녹음·받아쓰기로 고치는 제안을 만든다(§8-6). */
+  proposeHandoverVoiceEdit(
+    id: string,
+    sentenceIds: string[],
+    input: HandoverAnswerInput,
+  ): Promise<import("@/domain/types").HandoverVoiceEditProposal>;
+  /** 말로 고치기: 제안을 문서에 반영한다. */
+  applyHandoverVoiceEdit(
+    id: string,
+    proposalId: string,
+  ): Promise<import("@/domain/types").HandoverVoiceEditApplyResult>;
+  /** 말로 고치기: 제안을 버린다(취소). 404면 이미 만료된 것으로 무시해도 된다. */
+  discardHandoverVoiceEdit(id: string, proposalId: string): Promise<void>;
 }
 
 export type ExplainApi = StudentApi & SideCameraApi & ProfessorApi & SubmissionApi & AssignmentApi & HandoverApi;
