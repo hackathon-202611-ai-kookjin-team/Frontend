@@ -8,6 +8,7 @@ import { HandoverHomePage } from "./HandoverHomePage";
 import { SetupPage } from "./setup/SetupPage";
 import { TodayPage } from "./today/TodayPage";
 import { SuccessorPage } from "./successor/SuccessorPage";
+import { SheetPage } from "./sheet/SheetPage";
 
 /** /handover — 넘겨줘 첫 화면(#3) */
 export function HandoverHomeRoute() {
@@ -28,7 +29,7 @@ export function HandoverTodayRoute() {
 /** /handover/:handoverId/document — 전임자 · 자라는 인수인계서(#6) */
 export function HandoverSheetRoute() {
   const { handoverId = "" } = useParams();
-  return <HandoverPlaceholder title="인수인계서" issue={6} footer={<OwnerNav handoverId={handoverId} />} />;
+  return <SheetPage handoverId={handoverId} />;
 }
 
 /** /handover/:handoverId/successor?token=… — 후임자(#7) */
