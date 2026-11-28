@@ -10,7 +10,7 @@ import s from "./logo.module.css";
 function SymbolShapes() {
   return (
     <>
-      <g style={{ fill: "var(--blue)" }}>
+      <g style={{ fill: "var(--pri)" }}>
         <rect x="151" y="30" width="86" height="250" rx="43" transform="rotate(-10 194 262)" />
         <rect x="275" y="30" width="86" height="250" rx="43" transform="rotate(10 318 262)" />
         <path d="M190 196H322C387 196 440 249 440 314V320C440 385 387 438 322 438H246C214 466 170 484 118 488C141 468 152 444 154 420C104 400 72 364 72 320V314C72 249 125 196 190 196Z" />
