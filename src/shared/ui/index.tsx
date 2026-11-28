@@ -385,7 +385,7 @@ function SchoolTag() {
  * crumb은 헤더 왼쪽, right는 헤더 오른쪽("테스트" 앞). 로고와 학교 이름은 사이드바에 있으므로 그리지 않고,
  * 원래 자리에는 헤더 높이만큼의 빈칸만 남긴다(화면이 윗줄 높이를 전제로 잡은 배치가 그대로 맞는다).
  */
-export function TopBar({ crumb, right, brandLink = true }: { crumb?: ReactNode; right?: ReactNode; brandLink?: boolean }) {
+export function TopBar({ crumb, right, brandLink = true, brandTo = "/" }: { crumb?: ReactNode; right?: ReactNode; brandLink?: boolean; brandTo?: string }) {
   const slots = useContext(ShellSlotsContext);
   if (slots)
     return (
@@ -399,7 +399,7 @@ export function TopBar({ crumb, right, brandLink = true }: { crumb?: ReactNode; 
     <header className={s.topbar}>
       <div className={s.crumb}>
         {brandLink ? (
-          <Link to="/" className={s.brand}>
+          <Link to={brandTo} className={s.brand}>
             <LogoLockup />
           </Link>
         ) : (
@@ -407,7 +407,7 @@ export function TopBar({ crumb, right, brandLink = true }: { crumb?: ReactNode; 
             <LogoLockup />
           </span>
         )}
-        {brandLink && <SchoolTag />}
+        {brandLink && brandTo === "/" && <SchoolTag />}
         {crumb}
       </div>
       {right}

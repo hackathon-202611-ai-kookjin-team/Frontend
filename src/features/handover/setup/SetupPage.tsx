@@ -171,7 +171,7 @@ export function SetupPage() {
   if (step === "uploading") {
     return (
       <div className={s.page}>
-        <TopBar />
+        <TopBar brandTo="/handover" />
         <Loading label="문서를 읽고 있어요" />
       </div>
     );
@@ -180,7 +180,7 @@ export function SetupPage() {
   if (step === "result" && handover) {
     return (
       <div className={s.page}>
-        <TopBar />
+        <TopBar brandTo="/handover" />
         <div className={s.form}>
           <div>
             <h1 className={s.h1}>{handover.title}</h1>
@@ -295,7 +295,7 @@ export function SetupPage() {
   // ── step === "setup" ──
   return (
     <div className={s.page}>
-      <TopBar />
+      <TopBar brandTo="/handover" />
       <form className={s.form} onSubmit={onSubmit} noValidate>
         <div>
           <h1 className={s.h1}>인수인계 시작하기</h1>
