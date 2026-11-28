@@ -412,18 +412,13 @@
   background: color-mix(in srgb, var(--nv-sun) 14%, var(--nv-surface));
 }
 
-/* 문장 아래 행동: 고른 문장·포커스·말로 고치기 선택 중일 때만 펼친다 */
+/* 문장 아래 행동(근거·말로 고치기·직접 고치기): 늘 보인다 — 기획서 4-3 "문장을 눌러 바로 수정" */
 .docSentenceFooter {
-  display: none;
+  display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-.docSentenceRow[aria-selected="true"] .docSentenceFooter,
-.docSentenceRow:focus-within .docSentenceFooter,
-.docSentenceRow:has([aria-pressed="true"]) .docSentenceFooter {
-  display: flex;
 }
 .docSentenceLeft,
 .docSentenceRight {

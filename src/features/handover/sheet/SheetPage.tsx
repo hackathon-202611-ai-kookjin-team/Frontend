@@ -328,7 +328,7 @@ export function SheetPage({ handoverId }: Props) {
                           <DocSentenceRow
                             key={sent.id}
                             sentence={sent}
-                            editable={!isApproved}
+                            editable // 승인 뒤에도 고칠 수 있다(API.md §8 "승인 뒤에도 고치기·말로 고치기")
                             selected={selectedSentence?.id === sent.id}
                             voiceSelected={voiceSelectedIds.includes(sent.id)}
                             highlighted={highlightedIds.includes(sent.id)}
@@ -351,7 +351,7 @@ export function SheetPage({ handoverId }: Props) {
             ))}
 
             {/* 말로 고치기 패널 (웹) */}
-            {!isApproved && (voiceSelectedSentences.length > 0 || voiceSelectHint) && (
+            {(voiceSelectedSentences.length > 0 || voiceSelectHint) && (
               <div className={s.voiceDock}>
                 {voiceSelectHint && (
                   <p className={s.voiceHint}>{voiceSelectHint}</p>
@@ -430,7 +430,7 @@ export function SheetPage({ handoverId }: Props) {
           <TaskSections
             task={activeTask}
             handoverId={handoverId}
-            editable={!isApproved}
+            editable // 승인 뒤에도 고칠 수 있다(API.md §8 "승인 뒤에도 고치기·말로 고치기")
             voiceSelectedIds={voiceSelectedIds}
             highlightedIds={highlightedIds}
             onVoiceToggle={(sent) => toggleVoiceSelect(sent, activeTask.task_id)}
@@ -442,7 +442,7 @@ export function SheetPage({ handoverId }: Props) {
             onAskGap={goToToday}
           />
         )}
-        {!isApproved && (voiceSelectedSentences.length > 0 || voiceSelectHint) && (
+        {(voiceSelectedSentences.length > 0 || voiceSelectHint) && (
           <div className={s.voiceDock}>
             {voiceSelectHint && (
               <p className={s.voiceHint}>{voiceSelectHint}</p>

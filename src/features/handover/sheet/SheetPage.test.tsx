@@ -69,6 +69,17 @@ describe("인수인계서 화면", () => {
     expect(screen.queryByText("승인 전이라 초안으로 내려받아요")).not.toBeInTheDocument();
   });
 
+  it("승인 뒤에도 문장마다 직접 고치기·말로 고치기 버튼이 있다", async () => {
+    renderPage({
+      getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: "2026-11-29T10:00:00Z" })),
+      getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+      handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+    });
+
+    expect((await screen.findAllByRole("button", { name: "직접 고치기" })).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "말로 고치기" }).length).toBeGreaterThan(0);
+  });
+
   it("빈 칸이 있으면 확인을 체크해야 승인되고, 승인하면 빈 칸 수락 값과 함께 보낸다", async () => {
     const approveHandover = vi.fn(async () => undefined);
     renderPage({
