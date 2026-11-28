@@ -5,6 +5,7 @@ import { saveHandoverToken } from "@/services/api/handoverToken";
 import { HandoverPlaceholder } from "./HandoverPlaceholder";
 import { OwnerNav } from "./OwnerNav";
 import { HandoverHomePage } from "./HandoverHomePage";
+import { SetupPage } from "./setup/SetupPage";
 
 /** /handover — 넘겨줘 첫 화면(#3) */
 export function HandoverHomeRoute() {
@@ -13,7 +14,7 @@ export function HandoverHomeRoute() {
 
 /** /handover/new — 시작 설정(#4) */
 export function HandoverNewRoute() {
-  return <HandoverPlaceholder title="인수인계 시작하기" issue={4} link={{ to: "/handover", label: "처음으로" }} />;
+  return <SetupPage />;
 }
 
 /** /handover/:handoverId — 전임자 · 오늘의 질문(#5) */
