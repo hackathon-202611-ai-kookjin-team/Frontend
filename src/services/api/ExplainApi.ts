@@ -180,6 +180,8 @@ export interface HandoverApi {
   handoverPageImageUrl(id: string, documentId: string, page: number, width?: number, role?: HandoverRole): string;
   /** 서버가 준 미디어 주소(`speech_url`, `/answers/{id}/audio`)를 `<audio>`가 열 주소로. 있던 쿼리(`?v=`)는 지킨다. */
   handoverMediaUrl(id: string, path: string, role?: HandoverRole): string;
+  /** 한글(HWPX) 내려받기 주소. `<a href={…} download>`에 바로 쓴다. `?token=`이 실려 있어 헤더 없이 내려받힌다. */
+  handoverExportUrl(id: string, role?: HandoverRole): string;
 }
 
 export type ExplainApi = StudentApi & SideCameraApi & ProfessorApi & SubmissionApi & AssignmentApi & HandoverApi;
