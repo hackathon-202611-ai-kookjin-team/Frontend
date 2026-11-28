@@ -40,6 +40,9 @@ import type {
   HandoverSheet,
   HandoverSuccessorSheet,
   HandoverToday,
+  HandoverVoiceEditApplyResult,
+  HandoverVoiceEditInput,
+  HandoverVoiceEditProposal,
   UpdateHandoverPlanInput,
   UpdateHandoverTasksInput,
 } from "@/domain/types";
@@ -468,6 +471,22 @@ export class HttpExplainApi implements ExplainApi {
     // 빈 글이면 서버가 문장을 지우고 204로 답한다.
     const sentence = await this.handover<HandoverSentence | undefined>(id, "owner", `/document/sentences/${enc(sentenceId)}`, jsonInit("PATCH", { text }));
     return sentence ?? null;
+  }
+  proposeHandoverVoiceEdit(id: string, sentenceIds: string[], input: HandoverVoiceEditInput) {
+    const form = new FormData();
+    form.set("sentence_ids", JSON.stringify(sentenceIds));
+    if (input.audio) form.set("audio", input.audio, fileNameFor(input.audio));
+    if (input.duration_sec !== undefined) form.set("duration_sec", input.duration_sec.toFixed(2));
+    if (input.device_transcript) form.set("device_transcript", input.device_transcript);
+    if (input.client_attempt_id) form.set("client_attempt_id", input.client_attempt_id);
+    // 받아쓰기와 고친 안 만들기를 함께 하므로 답하기처럼 넉넉히 기다린다.
+    return this.handover<HandoverVoiceEditProposal>(id, "owner", "/document/voice-edit", { method: "POST", body: form }, SLOW_TIMEOUT_MS);
+  }
+  applyHandoverVoiceEdit(id: string, proposalId: string) {
+    return this.handover<HandoverVoiceEditApplyResult>(id, "owner", `/document/voice-edit/${enc(proposalId)}/apply`, { method: "POST" });
+  }
+  async discardHandoverVoiceEdit(id: string, proposalId: string) {
+    await this.handover<void>(id, "owner", `/document/voice-edit/${enc(proposalId)}`, { method: "DELETE" });
   }
   approveHandover(id: string, acceptGaps: boolean) {
     return this.handover<Handover>(id, "owner", "/approve", jsonInit("POST", { accept_gaps: acceptGaps }));
