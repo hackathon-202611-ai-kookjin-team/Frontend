@@ -92,6 +92,7 @@ function makeApi(overrides: Partial<ExplainApi> = {}): ExplainApi {
     getHandoverToday: vi.fn().mockResolvedValue(makeToday()),
     answerHandoverTurn: vi.fn().mockResolvedValue(makeAnswerResult()),
     handoverMediaUrl: vi.fn().mockReturnValue("http://localhost/speech"),
+    handoverPageImageUrl: vi.fn().mockReturnValue("/api/handovers/h1/documents/d1/pages/1.png?w=1200&token=tok"),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ...overrides,
   } as unknown as ExplainApi;
@@ -178,5 +179,45 @@ describe("오늘의 질문 화면", () => {
     renderPage(api);
     expect(await screen.findByText("오늘은 끝났어요")).toBeInTheDocument();
     expect(screen.getByText("인수인계서 보기")).toBeInTheDocument();
+  });
+
+  it("녹음 멈출 때 recorder.stop()이 트랙 정지보다 먼저 불린다", async () => {
+    const user = userEvent.setup();
+    const callOrder: string[] = [];
+    const trackStop = vi.fn(() => { callOrder.push("track.stop"); });
+    const recorderStop = vi.fn().mockImplementation(async () => {
+      callOrder.push("recorder.stop");
+      return { blob: new Blob(["audio"]), durationSec: 2 };
+    });
+
+    // 모듈 최상단 mock을 이 테스트에서만 덮어 쓴다
+    const { openMicrophone, MediaRecorderAudioRecorder } = await import("@/services/media/browserMedia");
+    vi.mocked(openMicrophone).mockResolvedValueOnce(
+      { getTracks: () => [{ stop: trackStop }] } as unknown as MediaStream,
+    );
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    vi.mocked(MediaRecorderAudioRecorder).mockImplementationOnce(function (this: any) {
+      this.start = vi.fn();
+      this.stop = recorderStop;
+    } as unknown as typeof MediaRecorderAudioRecorder);
+
+    renderPage(makeApi());
+    await screen.findByText("말로 답하기");
+    await user.click(screen.getByText("말로 답하기"));
+    await user.click(await screen.findByText("다 말했어요"));
+
+    await waitFor(() => expect(recorderStop).toHaveBeenCalled());
+    expect(callOrder).toEqual(["recorder.stop", "track.stop"]);
+  });
+
+  it("anchor가 있으면 쪽 그림(AnchorHighlight)이 그려진다", async () => {
+    const api = makeApi({
+      handoverPageImageUrl: vi.fn().mockReturnValue("/api/handovers/h1/documents/d1/pages/1.png?w=1200&token=tok"),
+    });
+    renderPage(api);
+    await screen.findByText("예외가 있나요?");
+    const img = screen.getByRole("img", { name: /3조/ });
+    expect(img).toBeInTheDocument();
+    expect(img).toHaveAttribute("src", expect.stringContaining("/pages/1.png"));
   });
 });

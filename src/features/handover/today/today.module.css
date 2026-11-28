@@ -68,6 +68,13 @@
 .anchorLabel { font-weight: 600; margin-bottom: 4px; }
 .anchorExcerpt { line-height: 1.6; white-space: pre-wrap; }
 
+/* AnchorHighlight 쪽 그림: 폰 화면에서 너무 크지 않게 */
+.anchorImg {
+  max-height: 40vh;
+  overflow-y: auto;
+  border-radius: var(--r-chip);
+}
+
 .turnPrompt { font-size: 16px; line-height: 1.6; font-weight: 500; }
 .turnQuote {
   background: var(--part-50);
