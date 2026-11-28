@@ -70,9 +70,10 @@ export function SheetPage({ handoverId }: Props) {
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [acceptGaps, setAcceptGaps] = useState(false);
 
-  // 말로 고치기: 선택된 문장 목록 + 반영 직후 강조할 id 목록
+  // 말로 고치기: 선택된 문장 목록 + 반영 직후 강조할 id 목록 + 선택 제한 안내
   const [voiceSelectedIds, setVoiceSelectedIds] = useState<string[]>([]);
   const [highlightedIds, setHighlightedIds] = useState<string[]>([]);
+  const [voiceSelectHint, setVoiceSelectHint] = useState<string | null>(null);
 
   const activeTask =
     sheet?.tasks.find((t) => t.task_id === (activeTaskId || sheet.tasks[0]?.task_id)) ??
@@ -116,13 +117,23 @@ export function SheetPage({ handoverId }: Props) {
   // 말로 고치기: 선택 토글 (1~5개, 같은 업무 제한)
   const toggleVoiceSelect = (sent: HandoverSentence, taskId: string) => {
     setVoiceSelectedIds((prev) => {
-      if (prev.includes(sent.id)) return prev.filter((id) => id !== sent.id);
+      if (prev.includes(sent.id)) {
+        setVoiceSelectHint(null);
+        return prev.filter((id) => id !== sent.id);
+      }
       // 같은 업무 확인
       const selectedTaskIds = sheet.tasks
         .filter((t) => t.sections && Object.values(t.sections).flat().some((s) => prev.includes(s.id)))
         .map((t) => t.task_id);
-      if (selectedTaskIds.length > 0 && !selectedTaskIds.includes(taskId)) return prev; // 다른 업무
-      if (prev.length >= 5) return prev; // 5개 초과
+      if (selectedTaskIds.length > 0 && !selectedTaskIds.includes(taskId)) {
+        setVoiceSelectHint("같은 업무 안에서만 고를 수 있어요.");
+        return prev;
+      }
+      if (prev.length >= 5) {
+        setVoiceSelectHint("같은 업무에서 5문장까지 고를 수 있어요.");
+        return prev;
+      }
+      setVoiceSelectHint(null);
       return [...prev, sent.id];
     });
   };
@@ -137,7 +148,7 @@ export function SheetPage({ handoverId }: Props) {
     setTimeout(() => setHighlightedIds([]), 2000);
   };
 
-  const handleVoiceCancel = () => setVoiceSelectedIds([]);
+  const handleVoiceCancel = () => { setVoiceSelectedIds([]); setVoiceSelectHint(null); };
   const totalSentences = sheet.tasks.flatMap(t => Object.values(t.sections).flat()).length;
   const departureDateStr = handover?.departure_date ?? "";
 
@@ -336,14 +347,19 @@ export function SheetPage({ handoverId }: Props) {
             ))}
 
             {/* 말로 고치기 패널 (웹) */}
-            {!isApproved && voiceSelectedSentences.length > 0 && (
-              <div style={{ marginTop: 12 }}>
-                <VoiceEditPanel
-                  handoverId={handoverId}
-                  selectedSentences={voiceSelectedSentences}
-                  onApplied={handleVoiceApplied}
-                  onCancel={handleVoiceCancel}
-                />
+            {!isApproved && (voiceSelectedSentences.length > 0 || voiceSelectHint) && (
+              <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+                {voiceSelectHint && (
+                  <p style={{ fontSize: 13, color: "var(--part)", fontWeight: 600, margin: 0 }}>{voiceSelectHint}</p>
+                )}
+                {voiceSelectedSentences.length > 0 && (
+                  <VoiceEditPanel
+                    handoverId={handoverId}
+                    selectedSentences={voiceSelectedSentences}
+                    onApplied={handleVoiceApplied}
+                    onCancel={handleVoiceCancel}
+                  />
+                )}
               </div>
             )}
 
@@ -422,13 +438,20 @@ export function SheetPage({ handoverId }: Props) {
             onAskGap={goToToday}
           />
         )}
-        {!isApproved && voiceSelectedSentences.length > 0 && (
-          <VoiceEditPanel
-            handoverId={handoverId}
-            selectedSentences={voiceSelectedSentences}
-            onApplied={handleVoiceApplied}
-            onCancel={handleVoiceCancel}
-          />
+        {!isApproved && (voiceSelectedSentences.length > 0 || voiceSelectHint) && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {voiceSelectHint && (
+              <p style={{ fontSize: 13, color: "var(--part)", fontWeight: 600, margin: 0, padding: "0 4px" }}>{voiceSelectHint}</p>
+            )}
+            {voiceSelectedSentences.length > 0 && (
+              <VoiceEditPanel
+                handoverId={handoverId}
+                selectedSentences={voiceSelectedSentences}
+                onApplied={handleVoiceApplied}
+                onCancel={handleVoiceCancel}
+              />
+            )}
+          </div>
         )}
       </div>
 

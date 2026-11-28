@@ -41,6 +41,9 @@ import type {
   HandoverSheet,
   HandoverSuccessorSheet,
   HandoverToday,
+  HandoverVoiceEditApplyResult,
+  HandoverVoiceEditInput,
+  HandoverVoiceEditProposal,
   UpdateHandoverPlanInput,
   UpdateHandoverTasksInput,
 } from "@/domain/types";
@@ -173,6 +176,15 @@ export interface HandoverApi {
   getHandoverSheet(id: string): Promise<HandoverSheet>;
   /** 문장 직접 고치기. 빈 글이면 서버가 문장을 지우고(204) null을 돌려준다. */
   editHandoverSentence(id: string, sentenceId: string, text: string): Promise<HandoverSentence | null>;
+  /**
+   * 말로 고치기: 고른 문장(1~5개, 같은 업무)을 말한 대로 고친 안을 받는다. 아직 인수인계서에 넣지 않는다.
+   * `fallback`이면 고치지 못한 안이다. 고칠 때 한 녹음은 근거(`answer_id` 예: `ve-a1`)가 되어 `handoverMediaUrl`로 듣는다.
+   */
+  proposeHandoverVoiceEdit(id: string, sentenceIds: string[], input: HandoverVoiceEditInput): Promise<HandoverVoiceEditProposal>;
+  /** 고친 안을 넣는다. 그사이 문장이 바뀌었으면 409 `PROPOSAL_STALE`, 안이 없으면 404 `PROPOSAL_NOT_FOUND`. */
+  applyHandoverVoiceEdit(id: string, proposalId: string): Promise<HandoverVoiceEditApplyResult>;
+  /** 고친 안을 버린다(204). */
+  discardHandoverVoiceEdit(id: string, proposalId: string): Promise<void>;
   /** 후임자에게 넘기기. 빈 칸이 남았는데 `acceptGaps`가 false면 409 `GAPS_REMAIN`. */
   approveHandover(id: string, acceptGaps: boolean): Promise<Handover>;
   /** 후임자: 승인된 인수인계서. 승인 전이면 409 `NOT_APPROVED_YET`. */
@@ -185,19 +197,6 @@ export interface HandoverApi {
   handoverMediaUrl(id: string, path: string, role?: HandoverRole): string;
   /** 한글(HWPX) 내려받기 주소. `<a href={…} download>`에 바로 쓴다. `?token=`이 실려 있어 헤더 없이 내려받힌다. */
   handoverExportUrl(id: string, role?: HandoverRole): string;
-  /** 말로 고치기: 선택 문장(1~5개, 같은 업무)을 녹음·받아쓰기로 고치는 제안을 만든다(§8-6). */
-  proposeHandoverVoiceEdit(
-    id: string,
-    sentenceIds: string[],
-    input: HandoverAnswerInput,
-  ): Promise<import("@/domain/types").HandoverVoiceEditProposal>;
-  /** 말로 고치기: 제안을 문서에 반영한다. */
-  applyHandoverVoiceEdit(
-    id: string,
-    proposalId: string,
-  ): Promise<import("@/domain/types").HandoverVoiceEditApplyResult>;
-  /** 말로 고치기: 제안을 버린다(취소). 404면 이미 만료된 것으로 무시해도 된다. */
-  discardHandoverVoiceEdit(id: string, proposalId: string): Promise<void>;
 }
 
 export type ExplainApi = StudentApi & SideCameraApi & ProfessorApi & SubmissionApi & AssignmentApi & HandoverApi;

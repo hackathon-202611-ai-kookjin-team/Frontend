@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { handoverErrorMessage } from "@/domain/handoverErrors";
+import type { HandoverVoiceEditDraft } from "@/domain/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ServicesProvider } from "@/services/ServicesContext";
 import { ApiError, type ExplainApi } from "@/services/api/ExplainApi";
@@ -38,9 +39,16 @@ const FAKE_SENTENCES: HandoverSentence[] = [
 
 const FAKE_PROPOSAL: HandoverVoiceEditProposal = {
   proposal_id: "p1",
+  task_id: "t1",
   instruction: "첫 번째 문장을 고쳐 주세요",
-  before: ["문장 하나", "문장 둘"],
-  after: ["고친 문장 하나", "고친 문장 둘"],
+  before: [
+    { id: "s1", section: "exceptions", text: "문장 하나" },
+    { id: "s2", section: "exceptions", text: "문장 둘" },
+  ],
+  after: [
+    { section: "exceptions", text: "고친 문장 하나" },
+    { section: "exceptions", text: "고친 문장 둘" },
+  ] as HandoverVoiceEditDraft[],
   fallback: false,
 };
 
@@ -96,7 +104,13 @@ describe("VoiceEditPanel", () => {
     // VoiceEditPanel 내부 state를 외부에서 제어하기 어려우므로
     // 오류 없이 propose 버튼까지 도달하는 흐름을 검증
     const propose = vi.fn(async () => FAKE_PROPOSAL);
-    const apply = vi.fn(async () => ({ updated_sentence_ids: ["s1", "s2"] }));
+    const apply = vi.fn(async () => ({
+      document_changes: { task_id: "t1", added: [], updated: ["s1", "s2"], dropped: 0, raw: 0 },
+      sentences: [
+        { id: "s1", text: "고친 문장 하나", edited: true, original_text: "문장 하나", masked: false, pii_check: false, changed_after_approval: false, task_id: "t1", section: "exceptions" as const },
+        { id: "s2", text: "고친 문장 둘", edited: true, original_text: "문장 둘", masked: false, pii_check: false, changed_after_approval: false, task_id: "t1", section: "exceptions" as const },
+      ],
+    }));
     const { onApplied } = renderPanel({ proposeHandoverVoiceEdit: propose, applyHandoverVoiceEdit: apply });
     // idle 상태 확인
     expect(screen.getByRole("button", { name: "🎤 말로 고치기" })).toBeInTheDocument();
@@ -116,17 +130,18 @@ describe("VoiceEditPanel", () => {
     expect(handoverErrorMessage(err)).toBe("그사이 문장이 바뀌었어요. 다시 골라 주세요.");
   });
 
-  it("fallback 제안일 때 AI 고치지 못했음 안내와 다시 말하기 버튼을 보여 준다", () => {
-    // fallback proposal의 메시지를 직접 렌더하는 것은 내부 state이므로
-    // 메시지 텍스트가 존재할 경우의 DOM 확인은 E2E에서 진행
-    // 여기서는 fallback 비교 로직 검증 (before === after)
+  it("fallback 제안이면 before/after 텍스트가 같다는 것을 확인한다", () => {
     const fallbackProposal: HandoverVoiceEditProposal = {
       proposal_id: "p2",
+      task_id: "t1",
       instruction: "말",
-      before: ["같은 문장"],
-      after: ["같은 문장"],
+      before: [{ id: "s1", section: "exceptions", text: "같은 문장" }],
+      after: [{ section: "exceptions", text: "같은 문장" }] as HandoverVoiceEditDraft[],
       fallback: true,
     };
-    expect(fallbackProposal.fallback && fallbackProposal.before.join() === fallbackProposal.after.join()).toBe(true);
+    const isFallback = fallbackProposal.fallback &&
+      fallbackProposal.before.length === fallbackProposal.after.length &&
+      fallbackProposal.before.every((b, i) => b.text === fallbackProposal.after[i]?.text);
+    expect(isFallback).toBe(true);
   });
 });

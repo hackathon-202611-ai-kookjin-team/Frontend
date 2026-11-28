@@ -78,12 +78,10 @@ export function VoiceEditPanel({ handoverId, selectedSentences, onApplied, onCan
       let retryable = false;
       if (code === "TRANSCRIPTION_FAILED" || code === "EMPTY_ANSWER") {
         retryable = true;
-      } else if (code === "VALIDATION_ERROR") {
-        msg = "같은 업무에서 5문장까지 고를 수 있어요.";
-      } else if (code === "PROPOSAL_STALE") {
-        msg = "그사이 문장이 바뀌었어요. 다시 골라 주세요.";
+      } else if (code === "PROPOSAL_STALE" || code === "PROPOSAL_NOT_FOUND") {
+        msg = handoverErrorMessage(e);
       } else if (code === "MOVED_READ_ONLY") {
-        msg = "발령일이 지나서 이제 읽기만 할 수 있어요.";
+        msg = handoverErrorMessage(e);
       }
       setState({ kind: "error", msg, retryable });
     }
@@ -96,13 +94,14 @@ export function VoiceEditPanel({ handoverId, selectedSentences, onApplied, onCan
     try {
       const result = await api.applyHandoverVoiceEdit(handoverId, proposal.proposal_id);
       await qc.invalidateQueries({ queryKey: ["handover", handoverId, "sheet"] });
-      setState({ kind: "done", updatedIds: result.updated_sentence_ids });
-      onApplied(result.updated_sentence_ids);
+      const updatedIds = result.sentences.map((s) => s.id);
+      setState({ kind: "done", updatedIds });
+      onApplied(updatedIds);
     } catch (e) {
       const code = e instanceof ApiError ? e.code : null;
       let msg = handoverErrorMessage(e);
-      if (code === "PROPOSAL_STALE") msg = "그사이 문장이 바뀌었어요. 다시 골라 주세요.";
-      else if (code === "MOVED_READ_ONLY") msg = "발령일이 지나서 이제 읽기만 할 수 있어요.";
+      if (code === "PROPOSAL_STALE" || code === "PROPOSAL_NOT_FOUND") msg = handoverErrorMessage(e);
+      else if (code === "MOVED_READ_ONLY") msg = handoverErrorMessage(e);
       setState({ kind: "error", msg, retryable: false });
     }
   }, [api, handoverId, qc, onApplied]);
@@ -129,7 +128,7 @@ export function VoiceEditPanel({ handoverId, selectedSentences, onApplied, onCan
 
   if (disabled) return null;
 
-  /* ── idle: "말로 고치기" 버튼 ── */
+  /* ── idle ── */
   if (state.kind === "idle") {
     return (
       <div className={s.inlineBar}>
@@ -191,7 +190,9 @@ export function VoiceEditPanel({ handoverId, selectedSentences, onApplied, onCan
   /* ── proposal ── */
   if (state.kind === "proposal") {
     const { proposal } = state;
-    const isFallback = proposal.fallback && proposal.before.join() === proposal.after.join();
+    const isFallback = proposal.fallback &&
+      proposal.before.length === proposal.after.length &&
+      proposal.before.every((b, i) => b.text === proposal.after[i]?.text);
     const isDelete = proposal.after.length === 0;
 
     if (isFallback) {
@@ -215,8 +216,8 @@ export function VoiceEditPanel({ handoverId, selectedSentences, onApplied, onCan
         <div className={s.compareBlock}>
           <div className={s.compareSection}>
             <span className={s.compareLabel}>고치기 전</span>
-            {proposal.before.map((text, i) => (
-              <p key={i} className={s.beforeText}>{text}</p>
+            {proposal.before.map((draft) => (
+              <p key={draft.id} className={s.beforeText}>{draft.text}</p>
             ))}
           </div>
           <div className={s.compareSection}>
@@ -224,8 +225,8 @@ export function VoiceEditPanel({ handoverId, selectedSentences, onApplied, onCan
             {isDelete ? (
               <p className={s.deleteNote}>선택한 문장을 지워요</p>
             ) : (
-              proposal.after.map((text, i) => (
-                <p key={i} className={s.afterText}>{text}</p>
+              proposal.after.map((draft, i) => (
+                <p key={i} className={s.afterText}>{draft.text}</p>
               ))
             )}
           </div>

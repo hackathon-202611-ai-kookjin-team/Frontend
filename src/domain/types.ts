@@ -1004,6 +1004,38 @@ export interface HandoverSentence {
   is_new_today: boolean;
 }
 
+// 말로 고치기(`POST …/document/voice-edit`)
+/** 말로 고치기 요청. 녹음(`audio` + `duration_sec`)이나 기기 받아쓰기(`device_transcript`) 중 하나는 있어야 한다. 같은 `client_attempt_id`면 같은 안을 돌려준다. */
+export type HandoverVoiceEditInput = Omit<HandoverAnswerInput, "transcript">;
+
+/** 고친 안의 문장 하나. */
+export interface HandoverVoiceEditDraft {
+  section: HandoverSectionKey;
+  text: string;
+}
+
+/** 고친 안. `after`가 비면 고른 문장을 지우는 안, `fallback`이면 고치지 못한 것(다시 말하거나 직접 고치게 한다). */
+export interface HandoverVoiceEditProposal {
+  proposal_id: string;
+  task_id: string;
+  /** 서버가 들은 고칠 말. */
+  instruction: string;
+  before: (HandoverVoiceEditDraft & { id: string })[];
+  after: HandoverVoiceEditDraft[];
+  fallback: boolean;
+}
+
+/** 고친 안을 넣은 뒤의 문장. 근거(`basis`)는 인수인계서를 다시 불러 받는다. */
+export type HandoverVoiceEditSentence = Pick<
+  HandoverSentence,
+  "id" | "text" | "edited" | "original_text" | "masked" | "pii_check" | "changed_after_approval"
+> & { task_id: string; section: HandoverSectionKey };
+
+export interface HandoverVoiceEditApplyResult {
+  document_changes: HandoverDocumentChanges;
+  sentences: HandoverVoiceEditSentence[];
+}
+
 export interface HandoverSheetTask {
   task_id: string;
   name: string;
@@ -1060,18 +1092,3 @@ export interface HandoverAsked {
   asked_at: string;
 }
 
-// §8-6 말로 고치기(이슈 #17)
-
-/** 말로 고치기 제안 결과. `fallback: true`이고 `before`===`after`이면 AI가 고치지 못한 것. */
-export interface HandoverVoiceEditProposal {
-  proposal_id: string;
-  instruction: string;
-  before: string[];
-  after: string[];
-  fallback: boolean;
-}
-
-/** `applyHandoverVoiceEdit` 응답: 반영된 문장 id 목록. */
-export interface HandoverVoiceEditApplyResult {
-  updated_sentence_ids: string[];
-}
