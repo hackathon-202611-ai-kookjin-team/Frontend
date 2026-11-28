@@ -1,0 +1,33 @@
+/* 시안 .date-in 과 같은 크기·테두리에, 시안 색(--pri·--surface·--line)으로 그린 달력 */
+.wrap { position: relative; max-width: 300px; width: 100%; }
+.trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line);
+  background: var(--surface); color: var(--ink); text-align: left;
+}
+.trigger svg { width: 20px; height: 20px; flex: none; color: var(--pri-ink); }
+.trigger:hover, .trigger.on, .trigger:focus-visible { outline: none; border-color: var(--pri); }
+.trigger.empty span { color: var(--ink-3); font-weight: 500; }
+.pop {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: 300px; max-width: calc(100vw - 32px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px;
+  box-shadow: var(--shadow); display: grid; gap: 8px;
+}
+.head { display: flex; align-items: center; justify-content: space-between; }
+.head b { font-size: 16px; letter-spacing: -0.02em; }
+.nav { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; color: var(--ink-2); }
+.nav:hover:not(:disabled) { background: var(--surface-2); color: var(--pri-ink); }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.week { text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-3); padding: 4px 0; }
+.day {
+  aspect-ratio: 1; border-radius: 10px; font-size: 14px; font-weight: 500;
+  font-variant-numeric: tabular-nums; color: var(--ink); display: grid; place-items: center;
+}
+.day:hover:not(:disabled) { background: var(--pri-soft); color: var(--pri-ink); }
+.day:disabled { color: var(--ink-3); opacity: 0.4; }
+.day.picked, .day.picked:hover { background: var(--pri); color: var(--on-pri); font-weight: 700; }
+.hint { margin: 0; font-size: 12px; color: var(--ink-3); }
+@container app (max-width: 640px) {
+  .trigger { font-size: 17px; min-height: var(--m-control, 44px); padding: 0 14px; }
+}
