@@ -505,7 +505,7 @@ input.txt { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radiu
 /* 모바일 · comfortable — 헤더 50px · 제어 44px · 제목 21px · 본문 14px · 바깥 16px · 간격 12px
    앱 보기(휴대폰 틀)와 실제 휴대폰 폭에 같이 적용한다. */
 @container app (max-width: 640px) {
-  #app, #modal { --m-header: 50px; --m-control: 44px; --m-title: 21px; --m-body: 14px; --m-edge: 16px; --m-gap: 12px; font-size: var(--m-body); line-height: 1.6; }
+  #app, #modal, #root { --m-header: 50px; --m-control: 44px; --m-title: 21px; --m-body: 14px; --m-edge: 16px; --m-gap: 12px; font-size: var(--m-body); line-height: 1.6; }
 
   /* 헤더 50 */
   .mtop { height: calc(var(--m-header) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) var(--m-edge) 0 6px; gap: 6px; }
