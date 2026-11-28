@@ -1,23 +1,42 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ServicesProvider } from "@/services/ServicesContext";
 import { clearHandoverTokenMemory, loadHandoverToken } from "@/services/api/handoverToken";
 import { HandoverSheetRoute, HandoverSuccessorRoute, HandoverTodayRoute } from "./routes";
+import type { ExplainApi } from "@/services/api/ExplainApi";
+import { vi } from "vitest";
 
 function Where() {
   const l = useLocation();
   return <output data-testid="where">{l.pathname + l.search}</output>;
 }
 
+function makeServices() {
+  const api = {
+    getHandover: vi.fn().mockResolvedValue({ id: "h1", progress: 0, tasks: [], plan: { questions_per_day: 4, total_questions: 10, answered: 0 } }),
+    getHandoverToday: vi.fn().mockResolvedValue({ today: "2026-11-28", day_index: 1, estimated_minutes: 8, done: 0, total: 0, questions: [] }),
+    handoverMediaUrl: vi.fn().mockReturnValue(""),
+  } as unknown as ExplainApi;
+  return { api, createTranscriber: () => ({ supported: false, start: vi.fn(), stop: vi.fn() }), questionSpeaker: undefined };
+}
+
 function renderAt(path: string) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/handover/:handoverId" element={<HandoverTodayRoute />} />
-        <Route path="/handover/:handoverId/document" element={<HandoverSheetRoute />} />
-        <Route path="/handover/:handoverId/successor" element={<HandoverSuccessorRoute />} />
-      </Routes>
-      <Where />
-    </MemoryRouter>,
+    <QueryClientProvider client={qc}>
+      <ServicesProvider services={makeServices() as any}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/handover/:handoverId" element={<HandoverTodayRoute />} />
+            <Route path="/handover/:handoverId/document" element={<HandoverSheetRoute />} />
+            <Route path="/handover/:handoverId/successor" element={<HandoverSuccessorRoute />} />
+          </Routes>
+          <Where />
+        </MemoryRouter>
+      </ServicesProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -27,10 +46,10 @@ afterEach(() => {
 });
 
 describe("OwnerNav", () => {
-  it("오늘의 질문 화면에서는 첫 탭이 지금 화면이다", () => {
+  it("오늘의 질문 화면에서는 첫 탭이 지금 화면이다", async () => {
     renderAt("/handover/h1");
-    const today = screen.getByRole("link", { name: "오늘의 질문" });
-    const sheet = screen.getByRole("link", { name: "인수인계서" });
+    const today = await screen.findByRole("link", { name: "오늘의 질문" });
+    const sheet = await screen.findByRole("link", { name: "인수인계서" });
     expect(today).toHaveAttribute("aria-current", "page");
     expect(sheet).not.toHaveAttribute("aria-current");
     expect(today).toHaveAttribute("href", "/handover/h1");
