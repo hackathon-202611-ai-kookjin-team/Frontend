@@ -41,6 +41,7 @@ import type {
   HandoverSuccessorSheet,
   HandoverToday,
   UpdateHandoverPlanInput,
+  UpdateHandoverTasksInput,
 } from "@/domain/types";
 import type { FieldError } from "@/domain/limits";
 import {
@@ -425,6 +426,9 @@ export class HttpExplainApi implements ExplainApi {
   }
   updateHandoverPlan(id: string, input: UpdateHandoverPlanInput) {
     return this.handover<Handover>(id, "owner", "/plan", jsonInit("PUT", input));
+  }
+  updateHandoverTasks(id: string, input: UpdateHandoverTasksInput) {
+    return this.handover<Handover>(id, "owner", "/tasks", jsonInit("PUT", input));
   }
   startHandover(id: string) {
     // 질문을 다 만들 때까지 기다린다(최대 35초, §8-9).

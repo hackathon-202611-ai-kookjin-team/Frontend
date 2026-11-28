@@ -42,6 +42,7 @@ import type {
   HandoverSuccessorSheet,
   HandoverToday,
   UpdateHandoverPlanInput,
+  UpdateHandoverTasksInput,
 } from "@/domain/types";
 import type { HandoverRole } from "./handoverToken";
 import type { Adjust, AnswerJudgmentResult, BulkJudgmentResult, CriterionAnswers, JudgmentItem } from "@/domain/criterionAnswers";
@@ -157,6 +158,8 @@ export interface HandoverApi {
   /** 인수인계를 만든다. 문서 변환·업무 뽑기가 끝날 때까지 기다린다. 응답의 토큰은 돌려주기 전에 보관한다. */
   createHandover(input: CreateHandoverInput): Promise<Handover>;
   updateHandoverPlan(id: string, input: UpdateHandoverPlanInput): Promise<Handover>;
+  /** 업무 목록을 고친다(`PUT …/tasks`). `id: null`은 새 업무, 빠진 업무는 삭제된다. */
+  updateHandoverTasks(id: string, input: UpdateHandoverTasksInput): Promise<Handover>;
   /** 인터뷰를 시작한다. 질문을 다 만들 때까지 기다린다. */
   startHandover(id: string): Promise<Handover>;
   /** 시연용 인수인계(`POST /api/demo/handover-seed`). 응답의 토큰은 돌려주기 전에 보관한다. */
