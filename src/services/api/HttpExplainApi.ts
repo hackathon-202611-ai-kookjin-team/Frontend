@@ -30,6 +30,17 @@ import type {
   SubmissionBody,
   TurnAnswerResult,
   Verdict,
+  CreateHandoverInput,
+  Handover,
+  HandoverAnswerInput,
+  HandoverAnswerResult,
+  HandoverAskResult,
+  HandoverAsked,
+  HandoverSentence,
+  HandoverSheet,
+  HandoverSuccessorSheet,
+  HandoverToday,
+  UpdateHandoverPlanInput,
 } from "@/domain/types";
 import type { FieldError } from "@/domain/limits";
 import {
@@ -44,6 +55,7 @@ import {
 import { ApiError, type ExplainApi } from "./ExplainApi";
 import { narrowResult, type ResultsUpdate, type StudentResult } from "@/domain/results";
 import { loadProfessorToken, withProfessorToken, withProfessorTokenQuery } from "./professorToken";
+import { loadHandoverToken, saveHandoverTokens, withHandoverToken, withHandoverTokenQuery, type HandoverRole } from "./handoverToken";
 import type { Adjust, AnswerJudgmentResult, BulkJudgmentResult, CriterionAnswers, JudgmentItem } from "@/domain/criterionAnswers";
 import type { AssignmentOverview, GradingInput } from "@/domain/overview";
 
@@ -386,8 +398,19 @@ export class HttpExplainApi implements ExplainApi {
     return this.json<import("./ExplainApi").JudgedWithNote>(`/api/sessions/${enc(sessionId)}/questions/${enc(questionId)}/judgment`, "PUT", note);
   }
 
-  // ── 넘겨줘(인수인계) ──
-  createHandover(input: import("@/domain/types").CreateHandoverInput): Promise<import("@/domain/types").Handover> {
+  // ── 넘겨줘(인수인계, API.md §8) ──
+  /** 인수인계 하나의 요청. 이 기기에 보관한 그 역할의 토큰을 `X-Handover-Token`으로 싣는다(교수 토큰 처리는 `request` 그대로). */
+  private handover<T>(id: string, role: HandoverRole, path: string, init: RequestInit = {}, timeoutMs?: number): Promise<T> {
+    return this.request<T>(`/api/handovers/${enc(id)}${path}`, withHandoverToken(init, loadHandoverToken(id, role)), timeoutMs);
+  }
+  /** 토큰이 실리는 응답(만들기·시연 시드)은 돌려주기 전에 토큰을 보관한다. 다음 요청부터 바로 쓰인다. */
+  private async keepTokens(pending: Promise<Handover>): Promise<Handover> {
+    const h = await pending;
+    saveHandoverTokens(h);
+    return h;
+  }
+
+  createHandover(input: CreateHandoverInput) {
     const form = new FormData();
     form.set("title", input.title);
     form.set("owner_name", input.owner_name);
@@ -396,13 +419,73 @@ export class HttpExplainApi implements ExplainApi {
       form.append("files", file);
       form.append("kinds", input.kinds[i] ?? "other");
     });
-    return this.request<import("@/domain/types").Handover>("/api/handovers", { method: "POST", body: form }, SLOW_TIMEOUT_MS);
+    if (input.task_names && input.task_names.length > 0) form.set("task_names", JSON.stringify(input.task_names));
+    // 서버가 문서 변환·업무 뽑기를 끝낼 때까지 기다린다(§8-9).
+    return this.keepTokens(this.request<Handover>("/api/handovers", { method: "POST", body: form }, SLOW_TIMEOUT_MS));
   }
-  updateHandoverPlan(id: string, input: import("@/domain/types").UpdateHandoverPlanInput): Promise<import("@/domain/types").Handover> {
-    return this.json<import("@/domain/types").Handover>(`/api/handovers/${enc(id)}/plan`, "PUT", input);
+  updateHandoverPlan(id: string, input: UpdateHandoverPlanInput) {
+    return this.handover<Handover>(id, "owner", "/plan", jsonInit("PUT", input));
   }
-  startHandover(id: string): Promise<import("@/domain/types").Handover> {
-    return this.request<import("@/domain/types").Handover>(`/api/handovers/${enc(id)}/start`, { method: "POST" }, SLOW_TIMEOUT_MS);
+  startHandover(id: string) {
+    // 질문을 다 만들 때까지 기다린다(최대 35초, §8-9).
+    return this.handover<Handover>(id, "owner", "/start", { method: "POST" }, SLOW_TIMEOUT_MS);
+  }
+  seedHandoverDemo(reset = false) {
+    return this.keepTokens(this.request<Handover>(`/api/demo/handover-seed?reset=${reset}`, { method: "POST" }, SLOW_TIMEOUT_MS));
+  }
+  getHandover(id: string) {
+    return this.handover<Handover>(id, "owner", "");
+  }
+  nextHandoverDay(id: string) {
+    return this.handover<Handover>(id, "owner", "/demo/next-day", { method: "POST" });
+  }
+  getHandoverToday(id: string) {
+    return this.handover<HandoverToday>(id, "owner", "/today");
+  }
+  answerHandoverTurn(id: string, questionId: string, turnId: string, input: HandoverAnswerInput) {
+    const form = new FormData();
+    if (input.audio) form.set("audio", input.audio, fileNameFor(input.audio));
+    if (input.duration_sec !== undefined) form.set("duration_sec", input.duration_sec.toFixed(2));
+    if (input.transcript) form.set("transcript", input.transcript);
+    if (input.device_transcript) form.set("device_transcript", input.device_transcript);
+    if (input.client_attempt_id) form.set("client_attempt_id", input.client_attempt_id);
+    return this.handover<HandoverAnswerResult>(
+      id,
+      "owner",
+      `/questions/${enc(questionId)}/turns/${enc(turnId)}/answer`,
+      { method: "POST", body: form },
+      SLOW_TIMEOUT_MS,
+    );
+  }
+  getHandoverSheet(id: string) {
+    return this.handover<HandoverSheet>(id, "owner", "/document");
+  }
+  async editHandoverSentence(id: string, sentenceId: string, text: string) {
+    // 빈 글이면 서버가 문장을 지우고 204로 답한다.
+    const sentence = await this.handover<HandoverSentence | undefined>(id, "owner", `/document/sentences/${enc(sentenceId)}`, jsonInit("PATCH", { text }));
+    return sentence ?? null;
+  }
+  approveHandover(id: string, acceptGaps: boolean) {
+    return this.handover<Handover>(id, "owner", "/approve", jsonInit("POST", { accept_gaps: acceptGaps }));
+  }
+  getSuccessorSheet(id: string) {
+    return this.handover<HandoverSuccessorSheet>(id, "successor", "/successor/document");
+  }
+  askSuccessor(id: string, question: string) {
+    // 서버가 후임자 답을 만드는 데 최대 15초를 쓴다(§8-9). 기본 제한 시간에 바짝 붙어 넉넉히 기다린다.
+    return this.handover<HandoverAskResult>(id, "successor", "/successor/ask", jsonInit("POST", { question }), SLOW_TIMEOUT_MS);
+  }
+  getSuccessorAsked(id: string) {
+    return this.handover<HandoverAsked[]>(id, "successor", "/successor/asked");
+  }
+  handoverPageImageUrl(id: string, documentId: string, page: number, width?: number, role: HandoverRole = "owner") {
+    const query = width === undefined ? "" : `?w=${Math.round(width)}`;
+    return this.handoverMediaUrl(id, `/api/handovers/${enc(id)}/documents/${enc(documentId)}/pages/${page}.png${query}`, role);
+  }
+  /** 우리 서버의 경로(`/api/…`)에만 토큰을 붙인다. 외부 주소에는 토큰을 보내지 않는다. */
+  handoverMediaUrl(id: string, path: string, role: HandoverRole = "owner") {
+    const url = path.startsWith("http") ? path : this.baseUrl + path;
+    return path.startsWith("/api/") ? withHandoverTokenQuery(url, loadHandoverToken(id, role)) : url;
   }
 }
 
