@@ -1,4 +1,5 @@
 import { Fragment, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type ReactNode } from "react";
+import { DateField } from "./DateField";
 import { Link, useNavigate } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import type { Handover, HandoverDocumentKind } from "@/domain/types";
@@ -338,7 +339,7 @@ export function SetupPage() {
       <div className="card">
         <p className="big-q">언제 떠나세요?</p>
         <label className="vh" htmlFor="dep">발령일</label>
-        <input className="date-in" type="date" id="dep" value={dep} min={minDep} onChange={(e) => setDep(e.target.value)} />
+        <DateField id="dep" value={dep} min={minDep} onChange={setDep} />
         {dep && depOk && (
           <>
             <div className="facts">

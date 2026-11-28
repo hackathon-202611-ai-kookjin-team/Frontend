@@ -131,14 +131,21 @@ function renderPage(api: ExplainApi) {
   );
 }
 
+/** 시안처럼 처음엔 모두 접혀 있다. "첫 질문 볼게요"로 첫 남은 질문을 펼친다. */
+async function renderOpen(api: ExplainApi) {
+  const view = renderPage(api);
+  await userEvent.click(await screen.findByRole("button", { name: "첫 질문 볼게요" }));
+  return view;
+}
+
 describe("오늘의 질문 화면", () => {
-  it("오늘 목록을 업무별로 묶어서 보여 준다", async () => {
+  it("질문마다 업무와 문서 자리를 적는다(시안 ctx)", async () => {
     const api = makeApi({
       getHandoverToday: vi.fn().mockResolvedValue(
         makeToday({
           questions: [
             makeQuestion({ id: "q1", task_id: "t1", task_name: "민원 처리" }),
-            makeQuestion({ id: "q2", task_id: "t2", task_name: "문서 관리", turns: [
+            makeQuestion({ id: "q2", task_id: "t2", task_name: "문서 관리", kind: "people", turns: [
               { id: "turn2", kind: "main", prompt: "서류 순서는?", quote: null, status: "pending", transcript: null, speech_url: "" },
             ]}),
           ],
@@ -147,18 +154,19 @@ describe("오늘의 질문 화면", () => {
       ),
     });
     renderPage(api);
-    expect(await screen.findByText("민원 처리")).toBeInTheDocument();
-    expect(await screen.findByText("문서 관리")).toBeInTheDocument();
+    expect(await screen.findByText("민원 처리 › 애매할 때 판단 기준")).toBeInTheDocument();
+    expect(await screen.findByText("문서 관리 › 같이 일하는 사람")).toBeInTheDocument();
   });
 
-  it("인수인계서 진행률은 서버 값(0~100)을 그대로 보여 준다", async () => {
+  it("머리에 날짜·개수·걸리는 시간을, 막대 옆에 답한 수를 보여 준다", async () => {
     renderPage(makeApi());
-    // 서버 progress 30 → "30%" (예전에는 100을 또 곱해 "3000%"로 나왔다)
-    expect(await screen.findByText("인수인계서 30% 찼어요")).toBeInTheDocument();
+    expect(await screen.findByText("1일째 · 11월 28일 (토) · 1가지 · 약 8분이면 돼요")).toBeInTheDocument();
+    expect(screen.getByLabelText("1개 중 0개 답함")).toHaveTextContent("0 / 1");
+    expect(screen.getByRole("button", { name: "첫 질문 볼게요" })).toBeInTheDocument();
   });
 
   it("질문과 anchor excerpt를 보여 준다", async () => {
-    renderPage(makeApi());
+    await renderOpen(makeApi());
     expect(await screen.findByText("예외가 있나요?")).toBeInTheDocument();
     expect(await screen.findByText("보통은 건축과로 보내요.")).toBeInTheDocument();
   });
@@ -166,10 +174,9 @@ describe("오늘의 질문 화면", () => {
   it("답하고 나면 transcript와 인수인계서 알림이 뜬다", async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    renderPage(api);
-    await screen.findByText("말로 답하기");
-    await user.click(screen.getByText("말로 답하기"));
-    await user.click(await screen.findByText("다 말했어요"));
+    await renderOpen(api);
+    await user.click(await screen.findByRole("button", { name: "말로 답하기" }));
+    await user.click(await screen.findByRole("button", { name: "다 말했어요" }));
     expect(await screen.findAllByText("보통은 건축과로 보내요.")).toHaveLength(2); // anchor + transcript
     // 시안: "인수인계서에 N문장 늘었어요" + 늘어난 문장 그대로
     expect(await screen.findByText("인수인계서에 1문장 늘었어요")).toBeInTheDocument();
@@ -185,7 +192,7 @@ describe("오늘의 질문 화면", () => {
         new ApiError(503, "TRANSCRIPTION_FAILED", "받아쓰지 못했어요. 같은 녹음을 다시 보내 주세요."),
       ),
     });
-    renderPage(api);
+    await renderOpen(api);
     await screen.findByText("글로 쓸게요");
     await userEvent.click(screen.getByText("글로 쓸게요"));
     await userEvent.type(await screen.findByLabelText("글로 답하기"), "테스트 답");
@@ -193,13 +200,16 @@ describe("오늘의 질문 화면", () => {
     await waitFor(() => expect(screen.getByText(/받아쓰지 못했어요/)).toBeInTheDocument());
   });
 
-  it("done === total이면 오늘 끝 화면을 보여 준다", async () => {
+  it("남은 질문이 없으면 오늘 끝 안내와 인수인계서 보기를 보여 준다", async () => {
     const api = makeApi({
-      getHandoverToday: vi.fn().mockResolvedValue(makeToday({ done: 1, total: 1 })),
+      getHandoverToday: vi.fn().mockResolvedValue(makeToday({ done: 1, total: 1, questions: [makeQuestion({ status: "answered" })] })),
     });
     renderPage(api);
-    expect(await screen.findByText("오늘은 끝났어요")).toBeInTheDocument();
-    expect(screen.getByText("인수인계서 보기")).toBeInTheDocument();
+    expect(await screen.findByText("오늘은 여기까지예요. 고마워요!")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "인수인계서 보기" })).toHaveAttribute("href", "/handover/h1/document");
+    expect(screen.getByText("1일째 · 11월 28일 (토) · 1가지 · 오늘 몫은 다 답해 주셨어요")).toBeInTheDocument();
+    // 다 답한 질문은 접힌 줄(qrow)로 남는다
+    expect(screen.getByText("민원 처리 › 애매할 때 판단 기준 · 답해 주셨어요")).toBeInTheDocument();
   });
 
   it("글로 쓴 답은 transcript로 보내고, 꼬리질문이 오면 대화에 이어 붙인다", async () => {
@@ -212,7 +222,7 @@ describe("오늘의 질문 화면", () => {
         next_turn: { id: "turn2", kind: "follow_up", prompt: "'보통은'이라고 하셨는데, 아닌 때는요?", quote: "보통은", status: "pending", transcript: null, speech_url: "" },
       }),
     );
-    renderPage(makeApi({ answerHandoverTurn: answer }));
+    await renderOpen(makeApi({ answerHandoverTurn: answer }));
     await user.click(await screen.findByText("글로 쓸게요"));
     await user.type(screen.getByLabelText("글로 답하기"), "보통은 건축과로 보내요.");
     await user.click(screen.getByText("이렇게 답할게요"));
@@ -232,13 +242,13 @@ describe("오늘의 질문 화면", () => {
 
   it("읽어 주기 버튼은 그 턴의 소리 주소를 쓴다", async () => {
     const api = makeApi();
-    renderPage(api);
+    await renderOpen(api);
     expect(await screen.findByRole("button", { name: /읽어 주기/ })).toBeInTheDocument();
     expect(api.handoverMediaUrl).toHaveBeenCalledWith("h1", "/api/speech/1");
     expect(screen.getByTestId("question-audio")).toHaveAttribute("src", "http://localhost/speech");
   });
 
-  it("두 질문이면 첫 질문만 펼치고, 다른 질문은 답하기로 펼친다", async () => {
+  it("처음엔 모두 접어 두고, 첫 질문 볼게요는 첫 질문만, 답하기는 그 질문만 펼친다", async () => {
     const user = userEvent.setup();
     const api = makeApi({
       getHandoverToday: vi.fn().mockResolvedValue(
@@ -254,11 +264,15 @@ describe("오늘의 질문 화면", () => {
       ),
     });
     renderPage(api);
-    expect(await screen.findByText("말로 답하기")).toBeInTheDocument();
-    expect(screen.getAllByText("말로 답하기")).toHaveLength(1);
+    // 처음엔 모두 접혀 있다
+    expect(await screen.findAllByRole("button", { name: "답하기" })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "말로 답하기" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "첫 질문 볼게요" }));
+    expect(await screen.findByRole("button", { name: "말로 답하기" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "말로 답하기" })).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "답하기" }));
     expect(await screen.findByText("올려 주신 문서가 없는 업무라 기본 질문으로 여쭤봐요")).toBeInTheDocument();
-    expect(screen.getAllByText("말로 답하기")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "말로 답하기" })).toHaveLength(1);
   });
 
   it("녹음 멈출 때 recorder.stop()이 트랙 정지보다 먼저 불린다", async () => {
@@ -281,10 +295,9 @@ describe("오늘의 질문 화면", () => {
       this.stop = recorderStop;
     } as unknown as typeof MediaRecorderAudioRecorder);
 
-    renderPage(makeApi());
-    await screen.findByText("말로 답하기");
-    await user.click(screen.getByText("말로 답하기"));
-    await user.click(await screen.findByText("다 말했어요"));
+    await renderOpen(makeApi());
+    await user.click(await screen.findByRole("button", { name: "말로 답하기" }));
+    await user.click(await screen.findByRole("button", { name: "다 말했어요" }));
 
     await waitFor(() => expect(recorderStop).toHaveBeenCalled());
     expect(callOrder).toEqual(["recorder.stop", "track.stop"]);
@@ -294,10 +307,75 @@ describe("오늘의 질문 화면", () => {
     const api = makeApi({
       handoverPageImageUrl: vi.fn().mockReturnValue("/api/handovers/h1/documents/d1/pages/1.png?w=1200&token=tok"),
     });
-    renderPage(api);
+    await renderOpen(api);
     await screen.findByText("예외가 있나요?");
     const img = screen.getByRole("img", { name: /3조/ });
     expect(img).toBeInTheDocument();
     expect(img).toHaveAttribute("src", expect.stringContaining("/pages/1.png"));
+  });
+
+  it("내일 여쭤봐 주세요는 later로 미루고 목록을 다시 불러온다", async () => {
+    const user = userEvent.setup();
+    const getToday = vi
+      .fn()
+      .mockResolvedValueOnce(makeToday())
+      .mockResolvedValue(makeToday({ done: 0, questions: [makeQuestion({ status: "skipped" })] }));
+    const skip = vi.fn().mockResolvedValue(makeQuestion({ status: "skipped" }));
+    await renderOpen(makeApi({ getHandoverToday: getToday, skipHandoverQuestion: skip }));
+    await user.click(await screen.findByRole("button", { name: "내일 여쭤봐 주세요" }));
+    expect(skip).toHaveBeenCalledWith("h1", "q1", "later");
+    expect(await screen.findByText("민원 처리 › 애매할 때 판단 기준 · 내일 다시 여쭤볼게요")).toBeInTheDocument();
+    expect(getToday).toHaveBeenCalledTimes(2);
+  });
+
+  it("이 업무엔 없어요는 not_applicable로 적고 카드에 알려 준다", async () => {
+    const user = userEvent.setup();
+    const skip = vi.fn().mockResolvedValue(makeQuestion({ status: "not_applicable" }));
+    await renderOpen(makeApi({ skipHandoverQuestion: skip }));
+    await user.click(await screen.findByRole("button", { name: "이 업무엔 없어요" }));
+    expect(skip).toHaveBeenCalledWith("h1", "q1", "not_applicable");
+    expect(await screen.findByText("이 업무엔 해당하지 않는다고 적어 뒀어요.")).toBeInTheDocument();
+  });
+
+  it("미루기가 실패하면 오류 문구를 보여 준다", async () => {
+    const user = userEvent.setup();
+    const skip = vi.fn().mockRejectedValue(new ApiError(409, "QUESTION_NOT_PENDING", "이미 답한 질문이에요."));
+    await renderOpen(makeApi({ skipHandoverQuestion: skip }));
+    await user.click(await screen.findByRole("button", { name: "내일 여쭤봐 주세요" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "말로 답하기" })).toBeInTheDocument();
+  });
+
+  it("오늘 몫을 끝내면 하나 더 답할게요로 다음 질문을 당겨 펼친다", async () => {
+    const user = userEvent.setup();
+    const doneToday = makeToday({ done: 1, total: 1, questions: [makeQuestion({ status: "answered" })] });
+    const pulled = makeToday({
+      done: 1,
+      total: 2,
+      questions: [
+        makeQuestion({ status: "answered" }),
+        makeQuestion({ id: "q9", turns: [
+          { id: "turn9", kind: "main", prompt: "당겨 온 질문이에요?", quote: null, status: "pending", transcript: null, speech_url: "" },
+        ]}),
+      ],
+    });
+    const pull = vi.fn().mockResolvedValue(pulled);
+    const getToday = vi.fn().mockResolvedValueOnce(doneToday).mockResolvedValue(pulled);
+    renderPage(makeApi({ getHandoverToday: getToday, pullHandoverQuestion: pull }));
+    await user.click(await screen.findByRole("button", { name: "하나 더 답할게요" }));
+    expect(pull).toHaveBeenCalledWith("h1");
+    expect(await screen.findByText("당겨 온 질문이에요?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "말로 답하기" })).toBeInTheDocument();
+  });
+
+  it("더 당겨 올 질문이 없으면(409 NOTHING_TO_PULL) 그 문구를 보여 준다", async () => {
+    const user = userEvent.setup();
+    const pull = vi.fn().mockRejectedValue(new ApiError(409, "NOTHING_TO_PULL", "nothing"));
+    renderPage(makeApi({
+      getHandoverToday: vi.fn().mockResolvedValue(makeToday({ done: 1, total: 1, questions: [makeQuestion({ status: "answered" })] })),
+      pullHandoverQuestion: pull,
+    }));
+    await user.click(await screen.findByRole("button", { name: "하나 더 답할게요" }));
+    expect(await screen.findByText("더 당겨 올 질문이 없어요.")).toBeInTheDocument();
   });
 });
