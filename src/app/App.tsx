@@ -9,6 +9,11 @@ import {
   HandoverSheetRoute,
   HandoverSuccessorRoute,
   HandoverTodayRoute,
+  HandoverDashboardRoute,
+  HandoverHistoryRoute,
+  HandoverBlanksRoute,
+  HandoverFilesRoute,
+  HandoverQuestionsRoute,
 } from "@/features/handover/routes";
 import { NotFound, RouteError } from "./NotFound";
 
@@ -29,7 +34,12 @@ const router = createBrowserRouter([
       { path: "/handover", element: <HandoverHomeRoute /> },
       { path: "/handover/new", element: <HandoverNewRoute /> },
       { path: "/handover/:handoverId", element: <HandoverTodayRoute /> },
+      { path: "/handover/:handoverId/dashboard", element: <HandoverDashboardRoute /> },
+      { path: "/handover/:handoverId/history", element: <HandoverHistoryRoute /> },
       { path: "/handover/:handoverId/document", element: <HandoverSheetRoute /> },
+      { path: "/handover/:handoverId/document/blanks", element: <HandoverBlanksRoute /> },
+      { path: "/handover/:handoverId/files", element: <HandoverFilesRoute /> },
+      { path: "/handover/:handoverId/questions", element: <HandoverQuestionsRoute /> },
       { path: "/handover/:handoverId/successor", element: <HandoverSuccessorRoute /> },
       { path: "*", element: <NotFound /> },
     ],

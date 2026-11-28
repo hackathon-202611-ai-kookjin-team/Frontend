@@ -1,0 +1,41 @@
+.page { padding: 28px 32px 80px; max-width: 760px; }
+.ph { margin-bottom: 24px; }
+.phTitle { font-size: 22px; font-weight: 800; letter-spacing: -0.04em; color: var(--ink); margin-bottom: 6px; }
+.phSub { font-size: 14px; color: var(--ink-3); }
+.empty {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 48px 24px;
+  text-align: center;
+}
+.empty p { font-size: 15px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+.emptySub { font-size: 13px; color: var(--ink-3); font-weight: 400 !important; }
+.list { display: grid; gap: 10px; list-style: none; }
+.item {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 16px 18px;
+  display: grid;
+  gap: 10px;
+}
+.qHead { display: flex; align-items: center; gap: 8px; }
+.taskBadge {
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.statusBadge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.answered { background: var(--pri-soft); color: var(--pri-ink); }
+.pending { background: #fff3e0; color: #a06200; }
+.qText { font-size: 14px; color: var(--ink); line-height: 1.6; }
+@media (max-width: 640px) { .page { padding: 20px 16px 60px; } }

@@ -7,6 +7,11 @@ import { SetupPage } from "./setup/SetupPage";
 import { TodayPage } from "./today/TodayPage";
 import { SuccessorPage } from "./successor/SuccessorPage";
 import { SheetPage } from "./sheet/SheetPage";
+import { DashboardPage } from "./dashboard/DashboardPage";
+import { HistoryPage } from "./history/HistoryPage";
+import { BlanksPage } from "./blanks/BlanksPage";
+import { FilesPage } from "./files/FilesPage";
+import { QuestionsPage } from "./questions/QuestionsPage";
 
 /** /handover — 넘겨줘 첫 화면(#3) */
 export function HandoverHomeRoute() {
@@ -35,6 +40,36 @@ export function HandoverSuccessorRoute() {
   const { handoverId = "" } = useParams();
   useSuccessorLinkToken(handoverId);
   return <SuccessorPage handoverId={handoverId} />;
+}
+
+/** /handover/:handoverId/dashboard — 홈 대시보드 */
+export function HandoverDashboardRoute() {
+  const { handoverId = "" } = useParams();
+  return <DashboardPage handoverId={handoverId} />;
+}
+
+/** /handover/:handoverId/history — 답한 기록 */
+export function HandoverHistoryRoute() {
+  const { handoverId = "" } = useParams();
+  return <HistoryPage handoverId={handoverId} />;
+}
+
+/** /handover/:handoverId/document/blanks — 빈 칸 */
+export function HandoverBlanksRoute() {
+  const { handoverId = "" } = useParams();
+  return <BlanksPage handoverId={handoverId} />;
+}
+
+/** /handover/:handoverId/files — 업무 문서·목록 */
+export function HandoverFilesRoute() {
+  const { handoverId = "" } = useParams();
+  return <FilesPage handoverId={handoverId} />;
+}
+
+/** /handover/:handoverId/questions — 받은 질문 */
+export function HandoverQuestionsRoute() {
+  const { handoverId = "" } = useParams();
+  return <QuestionsPage handoverId={handoverId} />;
 }
 
 /**

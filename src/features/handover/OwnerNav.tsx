@@ -118,8 +118,7 @@ export function OwnerShell({
             <>
               {/* 그룹 1: 홈 */}
               <NavLink
-                to={base}
-                end
+                to={`${base}/dashboard`}
                 className={({ isActive }) => `${s.navLink} ${isActive ? s.navActive : ""}`}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -131,7 +130,7 @@ export function OwnerShell({
               {/* 그룹 2: 인터뷰 */}
               <span className={s.ngrp}>인터뷰</span>
               <NavLink
-                to={`${base}`}
+                to={base}
                 end
                 className={({ isActive }) => `${s.navLink} ${isActive ? s.navActive : ""}`}
               >

@@ -1,0 +1,210 @@
+.page {
+  padding: 28px 32px 80px;
+  max-width: 760px;
+}
+
+/* 헤더 */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.owner {
+  font-size: 13px;
+  color: var(--ink-3);
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.days {
+  flex: none;
+  background: var(--pri-soft);
+  color: var(--pri-ink);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+/* 통계 카드 */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.statVal {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.statLabel {
+  font-size: 12px;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+/* 진행률 */
+.progressSection {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 20px;
+  margin-bottom: 24px;
+}
+.progressRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.progressLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.progressPct {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pri);
+}
+.progressBar {
+  height: 8px;
+  background: var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progressFill {
+  height: 100%;
+  background: var(--pri);
+  border-radius: 4px;
+  transition: width 700ms var(--ease);
+}
+
+/* 업무 목록 */
+.taskList {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 20px;
+  margin-bottom: 24px;
+  display: grid;
+  gap: 14px;
+}
+.sectionTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+  letter-spacing: -0.02em;
+}
+.taskRow {
+  display: grid;
+  grid-template-columns: 1fr 120px 36px;
+  align-items: center;
+  gap: 12px;
+}
+.taskName {
+  font-size: 13.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.taskBar {
+  height: 6px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.taskFill {
+  height: 100%;
+  background: var(--pri);
+  border-radius: 3px;
+  transition: width 700ms var(--ease);
+}
+.taskPct {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+/* 바로가기 */
+.shortcuts {
+  display: grid;
+  gap: 14px;
+}
+.shortcutGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.shortcut {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 16px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+.shortcut:hover {
+  border-color: var(--pri);
+  box-shadow: 0 0 0 1px var(--pri);
+}
+.shortcutIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--pri-soft);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.shortcutIcon svg {
+  width: 18px;
+  height: 18px;
+  stroke: var(--pri);
+}
+.shortcutLabel {
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+}
+.shortcutBadge {
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--sun);
+  color: var(--sun-ink);
+  padding: 2px 7px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 60px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .shortcutGrid { grid-template-columns: 1fr; }
+  .taskRow { grid-template-columns: 1fr 80px 36px; }
+}
