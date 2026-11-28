@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { saveHandoverToken } from "@/services/api/handoverToken";
 import { HandoverPlaceholder } from "./HandoverPlaceholder";
-import { OwnerNav } from "./OwnerNav";
 import { HandoverHomePage } from "./HandoverHomePage";
 import { SetupPage } from "./setup/SetupPage";
 import { TodayPage } from "./today/TodayPage";
