@@ -7,6 +7,13 @@ import { SetupPage } from "./setup/SetupPage";
 import { TodayPage } from "./today/TodayPage";
 import { SuccessorPage } from "./successor/SuccessorPage";
 import { SheetPage } from "./sheet/SheetPage";
+import { HomePage } from "./home/HomePage";
+import { HistoryPage } from "./history/HistoryPage";
+import { GapsPage } from "./gaps/GapsPage";
+import { FilesPage } from "./files/FilesPage";
+import { InboxPage } from "./inbox/InboxPage";
+import { SettingsPage } from "./settings/SettingsPage";
+import { MinePage } from "./successor/MinePage";
 import { HandoverShell } from "./HandoverShell";
 
 /** /handover — 넘겨줘 첫 화면(#3) */
@@ -72,4 +79,35 @@ export function useSuccessorLinkToken(handoverId: string) {
     // 토큰이 주소창·방문 기록에 남지 않게 지금 기록을 바꿔 끼운다.
     void navigate({ pathname: location.pathname, search: search ? `?${search}` : "", hash: location.hash }, { replace: true });
   }, [token, params, location.pathname, location.hash, navigate]);
+}
+
+/** 시안의 전임자 화면들(홈·답한 기록·빈 칸·업무 문서·받은 질문·일정). 주소: /handover/:id(홈), /:id/<page> */
+const OWNER_PAGES = {
+  home: HomePage,
+  history: HistoryPage,
+  gaps: GapsPage,
+  files: FilesPage,
+  inbox: InboxPage,
+  settings: SettingsPage,
+} as const;
+
+export function HandoverOwnerPageRoute({ page }: { page: keyof typeof OWNER_PAGES }) {
+  const { handoverId = "" } = useParams();
+  const Page = OWNER_PAGES[page];
+  return (
+    <HandoverShell role="owner">
+      <Page handoverId={handoverId} />
+    </HandoverShell>
+  );
+}
+
+/** /handover/:handoverId/successor/asked — 후임자 · 내가 물어본 것(시안 vMine) */
+export function HandoverSuccessorMineRoute() {
+  const { handoverId = "" } = useParams();
+  useSuccessorLinkToken(handoverId);
+  return (
+    <HandoverShell role="successor">
+      <MinePage handoverId={handoverId} />
+    </HandoverShell>
+  );
 }

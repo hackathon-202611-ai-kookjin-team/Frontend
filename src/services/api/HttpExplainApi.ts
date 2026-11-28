@@ -1,4 +1,5 @@
 import type {
+  HandoverQuestion,
   CreateHandoverInput,
   Handover,
   HandoverAnswerInput,
@@ -92,6 +93,12 @@ export class HttpExplainApi implements ExplainApi {
   getHandoverToday(id: string) {
     return this.handover<HandoverToday>(id, "owner", "/today");
   }
+  skipHandoverQuestion(id: string, questionId: string, reason: "later" | "not_applicable") {
+    return this.handover<HandoverQuestion>(id, "owner", `/questions/${enc(questionId)}/skip`, jsonInit("POST", { reason }));
+  }
+  pullHandoverQuestion(id: string) {
+    return this.handover<HandoverToday>(id, "owner", "/questions/pull", { method: "POST" });
+  }
   answerHandoverTurn(id: string, questionId: string, turnId: string, input: HandoverAnswerInput) {
     const form = new FormData();
     if (input.audio) form.set("audio", input.audio, fileNameFor(input.audio));
@@ -109,6 +116,9 @@ export class HttpExplainApi implements ExplainApi {
   }
   getHandoverSheet(id: string) {
     return this.handover<HandoverSheet>(id, "owner", "/document");
+  }
+  reaskHandoverSentence(id: string, sentenceId: string, note?: string) {
+    return this.handover<HandoverQuestion>(id, "owner", `/document/sentences/${enc(sentenceId)}/reask`, jsonInit("POST", note ? { note } : {}));
   }
   async editHandoverSentence(id: string, sentenceId: string, text: string) {
     // 빈 글이면 서버가 문장을 지우고 204로 답한다.
