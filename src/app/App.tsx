@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserServices, ServicesProvider, type Services } from "@/services/ServicesContext";
 import { OverviewPage } from "@/features/overview/OverviewPage";
@@ -8,7 +8,6 @@ import { ReviewPage } from "@/features/review/ReviewPage";
 import { ExamPage } from "@/features/exam/ExamPage";
 import { SideCameraPage } from "@/features/side-camera/SideCameraPage";
 import { TeachLabPage } from "@/features/teach/TeachLabPage";
-import { DeskPage } from "@/features/desk/DeskPage";
 import { ProfShell } from "@/features/shell/ProfShell";
 import { AssignmentPage } from "@/features/assignments/AssignmentPage";
 import { EditAssignmentPage, NewAssignmentPage } from "@/features/assignments/NewAssignmentPage";
@@ -30,7 +29,7 @@ import { createQueryClient, ProfessorAuthPrompt } from "./ProfessorAuth";
 
 /**
  * 경로 (교수 화면은 모두 같은 틀 `ProfShell`(사이드바 + 헤더) 안에 그린다. 학생 화면과 실험 화면은 틀 밖.)
- *   /                 교수 · 첫 화면(전체 · 과제 하나)
+ *   /                 → /handover 로 보낸다(넘겨줘 첫 화면)
  *   /assignments/new  교수 · 과제 만들기
  *   /assignments/:id  교수 · 반 전체 이해도 지도 + 학생들이 낸 과제
  *   /assignments/:id/edit     교수 · 루브릭과 출제 틀 고치기
@@ -58,7 +57,6 @@ const router = createBrowserRouter([
       {
         element: <ProfShell />,
         children: [
-          { path: "/", element: <DeskPage /> },
           { path: "/assignments/new", element: <NewAssignmentPage /> },
           { path: "/assignments/:assignmentId", element: <AssignmentPage /> },
           { path: "/assignments/:assignmentId/edit", element: <EditAssignmentPage /> },
@@ -76,6 +74,8 @@ const router = createBrowserRouter([
       { path: "/s/:sessionId/result", element: <ResultPage /> },
       { path: "/pair/:token", element: <SideCameraPage /> },
       { path: "/lab/teach", element: <TeachLabPage /> },
+      // 첫 주소는 넘겨줘 첫 화면으로 보낸다(시연 중 설명해봐 교수 화면이 보이지 않게).
+      { path: "/", element: <Navigate to="/handover" replace /> },
       { path: "/handover", element: <HandoverHomeRoute /> },
       { path: "/handover/new", element: <HandoverNewRoute /> },
       { path: "/handover/:handoverId", element: <HandoverTodayRoute /> },
