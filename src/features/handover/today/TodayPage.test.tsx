@@ -80,7 +80,7 @@ function makeAnswerResult(over: Partial<HandoverAnswerResult> = {}): HandoverAns
     pii_check: false,
     next_turn: null,
     question_done: true,
-    document_changes: { task_id: "t1", added: ["예외: 건축과로 보냄"], updated: [], dropped: 0, raw: 0 },
+    document_changes: { task_id: "t1", added: ["s1"], updated: [], dropped: 0, raw: 0 },
     progress: 50,
     ...over,
   };
@@ -92,6 +92,16 @@ function makeApi(overrides: Partial<ExplainApi> = {}): ExplainApi {
     getHandoverToday: vi.fn().mockResolvedValue(makeToday()),
     answerHandoverTurn: vi.fn().mockResolvedValue(makeAnswerResult()),
     handoverMediaUrl: vi.fn().mockReturnValue("http://localhost/speech"),
+    getHandoverSheet: vi.fn().mockResolvedValue({
+      handover_id: "h1",
+      today: "2026-11-28",
+      progress: 50,
+      approved_at: null,
+      approval_notes: {},
+      tasks: [{ task_id: "t1", name: "민원 처리", progress: 50, gaps: [], sections: {
+        exception: [{ id: "s1", text: "예외: 건축과로 보냄", basis: [], edited: false, original_text: null, raw: false, masked: false, pii_check: false }],
+      } }],
+    }),
     handoverPageImageUrl: vi.fn().mockReturnValue("/api/handovers/h1/documents/d1/pages/1.png?w=1200&token=tok"),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ...overrides,
@@ -161,7 +171,12 @@ describe("오늘의 질문 화면", () => {
     await user.click(screen.getByText("말로 답하기"));
     await user.click(await screen.findByText("다 말했어요"));
     expect(await screen.findAllByText("보통은 건축과로 보내요.")).toHaveLength(2); // anchor + transcript
-    expect(await screen.findByText("인수인계서에 문장이 늘었어요")).toBeInTheDocument();
+    // 시안: "인수인계서에 N문장 늘었어요" + 늘어난 문장 그대로
+    expect(await screen.findByText("인수인계서에 1문장 늘었어요")).toBeInTheDocument();
+    // added는 문장 id라서, 글은 인수인계서에서 찾아 보여 준다(id를 그대로 내보이지 않는다)
+    expect(await screen.findByText("예외: 건축과로 보냄")).toBeInTheDocument();
+    expect(screen.queryByText("s1")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "인수인계서에서 보기" })).toHaveAttribute("href", "/handover/h1/document");
   });
 
   it("503 TRANSCRIPTION_FAILED면 에러 메시지가 뜬다", async () => {
@@ -171,10 +186,10 @@ describe("오늘의 질문 화면", () => {
       ),
     });
     renderPage(api);
-    await screen.findByText("타자로 답하기");
-    await userEvent.click(screen.getByText("타자로 답하기"));
-    await userEvent.type(await screen.findByPlaceholderText("답을 입력해 주세요"), "테스트 답");
-    await userEvent.click(screen.getByText("보내기"));
+    await screen.findByText("글로 쓸게요");
+    await userEvent.click(screen.getByText("글로 쓸게요"));
+    await userEvent.type(await screen.findByLabelText("글로 답하기"), "테스트 답");
+    await userEvent.click(screen.getByText("이렇게 답할게요"));
     await waitFor(() => expect(screen.getByText(/받아쓰지 못했어요/)).toBeInTheDocument());
   });
 
@@ -185,6 +200,65 @@ describe("오늘의 질문 화면", () => {
     renderPage(api);
     expect(await screen.findByText("오늘은 끝났어요")).toBeInTheDocument();
     expect(screen.getByText("인수인계서 보기")).toBeInTheDocument();
+  });
+
+  it("글로 쓴 답은 transcript로 보내고, 꼬리질문이 오면 대화에 이어 붙인다", async () => {
+    const user = userEvent.setup();
+    const answer = vi.fn().mockResolvedValue(
+      makeAnswerResult({
+        transcript: "보통은 건축과로 보내요.",
+        question_done: false,
+        document_changes: null,
+        next_turn: { id: "turn2", kind: "follow_up", prompt: "'보통은'이라고 하셨는데, 아닌 때는요?", quote: "보통은", status: "pending", transcript: null, speech_url: "" },
+      }),
+    );
+    renderPage(makeApi({ answerHandoverTurn: answer }));
+    await user.click(await screen.findByText("글로 쓸게요"));
+    await user.type(screen.getByLabelText("글로 답하기"), "보통은 건축과로 보내요.");
+    await user.click(screen.getByText("이렇게 답할게요"));
+    await waitFor(() =>
+      expect(answer).toHaveBeenCalledWith("h1", "q1", "turn1", expect.objectContaining({ transcript: "보통은 건축과로 보내요." })),
+    );
+    expect(await screen.findByText("조금만 더 여쭤볼게요")).toBeInTheDocument();
+    // 꼬리질문이 인용한 말은 형광펜으로 칠한다(질문과 내 답 두 곳)
+    expect(screen.getAllByText("보통은", { selector: "mark" })).toHaveLength(2);
+    // 다음 답은 꼬리질문 턴으로 간다
+    expect(screen.getByText("이어서 말씀해 주세요")).toBeInTheDocument();
+    await user.click(screen.getByText("글로 쓸게요"));
+    await user.type(screen.getByLabelText("글로 답하기"), "민원인이 법인이면 달라요.");
+    await user.click(screen.getByText("이렇게 답할게요"));
+    await waitFor(() => expect(answer).toHaveBeenLastCalledWith("h1", "q1", "turn2", expect.anything()));
+  });
+
+  it("읽어 주기 버튼은 그 턴의 소리 주소를 쓴다", async () => {
+    const api = makeApi();
+    renderPage(api);
+    expect(await screen.findByRole("button", { name: /읽어 주기/ })).toBeInTheDocument();
+    expect(api.handoverMediaUrl).toHaveBeenCalledWith("h1", "/api/speech/1");
+    expect(screen.getByTestId("question-audio")).toHaveAttribute("src", "http://localhost/speech");
+  });
+
+  it("두 질문이면 첫 질문만 펼치고, 다른 질문은 답하기로 펼친다", async () => {
+    const user = userEvent.setup();
+    const api = makeApi({
+      getHandoverToday: vi.fn().mockResolvedValue(
+        makeToday({
+          questions: [
+            makeQuestion({ id: "q1" }),
+            makeQuestion({ id: "q2", anchor: null, turns: [
+              { id: "turn2", kind: "main", prompt: "서류 순서는?", quote: null, status: "pending", transcript: null, speech_url: "" },
+            ]}),
+          ],
+          total: 2,
+        }),
+      ),
+    });
+    renderPage(api);
+    expect(await screen.findByText("말로 답하기")).toBeInTheDocument();
+    expect(screen.getAllByText("말로 답하기")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "답하기" }));
+    expect(await screen.findByText("올려 주신 문서가 없는 업무라 기본 질문으로 여쭤봐요")).toBeInTheDocument();
+    expect(screen.getAllByText("말로 답하기")).toHaveLength(1);
   });
 
   it("녹음 멈출 때 recorder.stop()이 트랙 정지보다 먼저 불린다", async () => {
