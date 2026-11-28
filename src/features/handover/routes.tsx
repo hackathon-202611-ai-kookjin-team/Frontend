@@ -1,8 +1,11 @@
 // 넘겨줘 경로마다 그리는 화면(App.tsx의 경로 표). 각자 맡은 이슈의 컴포넌트 하나만 자기 화면으로 바꾼다.
 import { useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { useApi } from "@/services/ServicesContext";
 import { saveHandoverToken } from "@/services/api/handoverToken";
 import { HandoverPlaceholder } from "./HandoverPlaceholder";
+import { HwpxDownloadButton } from "./HwpxDownloadButton";
 import { OwnerNav } from "./OwnerNav";
 import { HandoverHomePage } from "./HandoverHomePage";
 import { SetupPage } from "./setup/SetupPage";
@@ -27,7 +30,25 @@ export function HandoverTodayRoute() {
 /** /handover/:handoverId/document — 전임자 · 자라는 인수인계서(#6) */
 export function HandoverSheetRoute() {
   const { handoverId = "" } = useParams();
-  return <HandoverPlaceholder title="인수인계서" issue={6} footer={<OwnerNav handoverId={handoverId} />} />;
+  const api = useApi();
+  const sheet = useQuery({
+    queryKey: ["handover", handoverId, "sheet"],
+    queryFn: () => api.getHandoverSheet(handoverId),
+    enabled: !!handoverId,
+  });
+  const isDraft = !sheet.data?.approved_at;
+  return (
+    <HandoverPlaceholder
+      title="인수인계서"
+      issue={6}
+      toolbar={
+        sheet.data ? (
+          <HwpxDownloadButton handoverId={handoverId} role="owner" isDraft={isDraft} />
+        ) : null
+      }
+      footer={<OwnerNav handoverId={handoverId} />}
+    />
+  );
 }
 
 /** /handover/:handoverId/successor?token=… — 후임자(#7) */
