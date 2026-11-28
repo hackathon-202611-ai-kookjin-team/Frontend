@@ -75,9 +75,11 @@ function renderPage(api: Partial<ExplainApi>) {
   );
 }
 
+// 화면(SetupPage)과 같은 한국 시간 기준 "오늘 + 4일". UTC(toISOString)로 구하면 00:00~09:00에 하루 어긋나 실패한다.
 const minDate = () => {
-  const d = new Date();
-  d.setDate(d.getDate() + 4);
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 4);
   return d.toISOString().slice(0, 10);
 };
 
