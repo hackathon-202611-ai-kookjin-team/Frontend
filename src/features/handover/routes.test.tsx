@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { clearHandoverTokenMemory, loadHandoverToken } from "@/services/api/handoverToken";
+import { ServicesProvider, type Services } from "@/services/ServicesContext";
+import type { ExplainApi } from "@/services/api/ExplainApi";
 import { HandoverSheetRoute, HandoverSuccessorRoute, HandoverTodayRoute } from "./routes";
 
 function Where() {
@@ -9,15 +12,21 @@ function Where() {
 }
 
 function renderAt(path: string) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false }, mutations: { retry: false } } });
+  const services = { api: {} as unknown as ExplainApi } as Services;
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/handover/:handoverId" element={<HandoverTodayRoute />} />
-        <Route path="/handover/:handoverId/document" element={<HandoverSheetRoute />} />
-        <Route path="/handover/:handoverId/successor" element={<HandoverSuccessorRoute />} />
-      </Routes>
-      <Where />
-    </MemoryRouter>,
+    <QueryClientProvider client={qc}>
+      <ServicesProvider services={services}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/handover/:handoverId" element={<HandoverTodayRoute />} />
+            <Route path="/handover/:handoverId/document" element={<HandoverSheetRoute />} />
+            <Route path="/handover/:handoverId/successor" element={<HandoverSuccessorRoute />} />
+          </Routes>
+          <Where />
+        </MemoryRouter>
+      </ServicesProvider>
+    </QueryClientProvider>,
   );
 }
 
