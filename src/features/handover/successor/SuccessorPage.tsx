@@ -24,7 +24,9 @@ export function SuccessorPage({ handoverId }: Props) {
   const [tab, setTab] = useState<"sheet" | "ask">("ask");
   const [question, setQuestion] = useState("");
   const [lastResult, setLastResult] = useState<HandoverAskResult | null>(null);
+  const [lastQuestion, setLastQuestion] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const sentenceRefs = useRef<Map<string, HTMLLIElement>>(new Map());
 
   const sheet = useQuery({
     queryKey: ["handover", handoverId, "successor"],
@@ -49,7 +51,16 @@ export function SuccessorPage({ handoverId }: Props) {
   const handleAsk = () => {
     const q = question.trim();
     if (!q || ask.isPending) return;
+    setLastQuestion(q);
     ask.mutate(q);
+  };
+
+  const handleScrollToSentence = (sentenceId: string) => {
+    setTab("sheet");
+    setTimeout(() => {
+      const el = sentenceRefs.current.get(sentenceId);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
   };
 
   const sheetData = sheet.data;
@@ -94,10 +105,12 @@ export function SuccessorPage({ handoverId }: Props) {
               notApproved={notApprovedYet}
               error={sheet.isError && !notApprovedYet ? handoverErrorMessage(sheet.error) : null}
               highlightIds={lastResult?.sentences ?? []}
+              sentenceRefs={sentenceRefs.current}
             />
           ) : (
             <AskPanel
               result={lastResult}
+              lastQuestion={lastQuestion}
               isPending={ask.isPending}
               error={ask.isError ? handoverErrorMessage(ask.error) : null}
               handoverId={handoverId}
@@ -106,6 +119,7 @@ export function SuccessorPage({ handoverId }: Props) {
               setQuestion={setQuestion}
               inputRef={inputRef}
               onAsk={handleAsk}
+              onScrollToSentence={handleScrollToSentence}
             />
           )}
         </main>
@@ -115,6 +129,7 @@ export function SuccessorPage({ handoverId }: Props) {
           {tab === "sheet" ? (
             <AskPanel
               result={lastResult}
+              lastQuestion={lastQuestion}
               isPending={ask.isPending}
               error={ask.isError ? handoverErrorMessage(ask.error) : null}
               handoverId={handoverId}
@@ -123,6 +138,7 @@ export function SuccessorPage({ handoverId }: Props) {
               setQuestion={setQuestion}
               inputRef={inputRef}
               onAsk={handleAsk}
+              onScrollToSentence={handleScrollToSentence}
             />
           ) : (
             <AskedPanel
@@ -143,12 +159,14 @@ function SheetPanel({
   notApproved,
   error,
   highlightIds,
+  sentenceRefs,
 }: {
   sheet: HandoverSuccessorSheet | null;
   loading: boolean;
   notApproved: boolean;
   error: string | null;
   highlightIds: string[];
+  sentenceRefs: Map<string, HTMLLIElement>;
 }) {
   if (loading) return <p className={s.hint}>불러오는 중…</p>;
   if (notApproved) return <p className={s.hint}>전임자가 아직 승인하지 않았어요.</p>;
@@ -169,6 +187,10 @@ function SheetPanel({
                   {sentences.map((sent) => (
                     <li
                       key={sent.id}
+                      ref={(el) => {
+                        if (el) sentenceRefs.set(sent.id, el);
+                        else sentenceRefs.delete(sent.id);
+                      }}
                       className={[
                         s.sentence,
                         highlightIds.includes(sent.id) ? s.sentenceHighlight : "",
@@ -192,6 +214,7 @@ function SheetPanel({
 /* ── 물어보기 패널 ── */
 function AskPanel({
   result,
+  lastQuestion,
   isPending,
   error,
   handoverId,
@@ -200,8 +223,10 @@ function AskPanel({
   setQuestion,
   inputRef,
   onAsk,
+  onScrollToSentence,
 }: {
   result: HandoverAskResult | null;
+  lastQuestion: string;
   isPending: boolean;
   error: string | null;
   handoverId: string;
@@ -210,6 +235,7 @@ function AskPanel({
   setQuestion: (v: string) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
   onAsk: () => void;
+  onScrollToSentence: (sentenceId: string) => void;
 }) {
   return (
     <div className={s.askWrap}>
@@ -219,8 +245,10 @@ function AskPanel({
       <div className={s.chatArea}>
         {result && (
           <>
-            {/* 질문 버블 */}
-            <div className={s.bubbleQuestion}>{result.status === "answered" ? result.basis[0]?.quote ?? "" : ""}</div>
+            {/* 질문 버블 — 후임자가 물은 질문 그대로 */}
+            {lastQuestion && (
+              <div className={s.bubbleQuestion}>{lastQuestion}</div>
+            )}
 
             {result.status === "answered" ? (
               <div className={s.bubbleAnswer}>
@@ -228,7 +256,14 @@ function AskPanel({
                 {result.sentences.length > 0 && (
                   <div className={s.basisLinks}>
                     {result.sentences.map((id, i) => (
-                      <span key={id} className={s.basisLink}>근거 문장 {i + 1}</span>
+                      <button
+                        key={id}
+                        type="button"
+                        className={s.basisLink}
+                        onClick={() => onScrollToSentence(id)}
+                      >
+                        근거 문장 {i + 1}
+                      </button>
                     ))}
                   </div>
                 )}
