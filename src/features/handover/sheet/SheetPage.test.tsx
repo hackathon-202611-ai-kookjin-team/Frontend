@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -67,5 +67,27 @@ describe("인수인계서 화면", () => {
 
     expect(await screen.findByRole("link", { name: "한글로 내려받기" })).toBeInTheDocument();
     expect(screen.queryByText("승인 전이라 초안으로 내려받아요")).not.toBeInTheDocument();
+  });
+
+  it("빈 칸이 있으면 확인을 체크해야 승인되고, 승인하면 빈 칸 수락 값과 함께 보낸다", async () => {
+    const approveHandover = vi.fn(async () => undefined);
+    renderPage({
+      getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: null })),
+      getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+      handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      approveHandover: approveHandover as any,
+    });
+
+    const [openBtn] = await screen.findAllByRole("button", { name: "후임자에게 넘기기" });
+    fireEvent.click(openBtn!);
+    expect(screen.getByRole("dialog", { name: "후임자에게 넘길까요?" })).toBeInTheDocument();
+    const confirm = screen.getByRole("button", { name: "승인하고 넘기기" });
+    expect(confirm).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "빈 칸이 있는 채로 넘길게요" }));
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(approveHandover).toHaveBeenCalledWith("h1", true));
   });
 });
