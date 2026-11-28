@@ -20,7 +20,7 @@ const TITLES: Record<string, string> = {
 };
 
 /**
- * 넘겨줘 앱 틀(시안 `shellHTML` + `sideHTML`).
+ * IT다 앱 틀(시안 `shellHTML` + `sideHTML`).
  * - 넓은 화면: 왼쪽 초록 메뉴(`.side`) + 작업 화면(`.mainwrap`)
  * - 좁은 화면(#screen ≤ 900px): 초록 상단 바(`.mtop`) + 왼쪽에서 밀려나오는 서랍 + 뒤 가림막(`.scrim`)
  */
@@ -52,7 +52,7 @@ export function HandoverShell({ children, role = "owner" }: Props) {
       <div id="app">
       <div className={`shell${navOpen ? " nav-open" : ""}`}>
         <aside className="side" aria-label="메뉴">
-          <Link className="brand" to={home} aria-label="넘겨줘 처음으로"><BrandLogo /><b>넘겨줘</b></Link>
+          <Link className="brand" to={home} aria-label="IT다 처음으로"><BrandLogo /><b>IT다</b></Link>
           <div className="role">
             <Link to={base} aria-current={role === "owner" ? "page" : undefined}>전임자</Link>
             <Link to={successorHome} aria-current={role === "successor" ? "page" : undefined}>후임자</Link>
@@ -65,7 +65,7 @@ export function HandoverShell({ children, role = "owner" }: Props) {
         <div className="mainwrap">
           <header className="mtop">
             <button type="button" className="menu" onClick={() => setNavOpen(true)} aria-label="메뉴 열기" aria-expanded={navOpen}>{I.menu}</button>
-            <Link className="brand" to={home} aria-label="넘겨줘 처음으로"><BrandLogo /><b>넘겨줘</b></Link>
+            <Link className="brand" to={home} aria-label="IT다 처음으로"><BrandLogo /><b>IT다</b></Link>
             <span className="pg">{title}</span>
           </header>
           <main id="main">{children}</main>
