@@ -12,14 +12,14 @@ function makeSheet(overrides: Partial<HandoverSheet> = {}): HandoverSheet {
   return { ...FAKE_SHEET, ...overrides };
 }
 
-function renderPage(api: Partial<ExplainApi>) {
+function renderPage(api: Partial<ExplainApi>, entry = "/handover/h1/document") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const services = { api } as any;
   return render(
     <QueryClientProvider client={qc}>
       <ServicesProvider services={services}>
-        <MemoryRouter initialEntries={["/handover/h1/document"]}>
+        <MemoryRouter initialEntries={[entry]}>
           <SheetPage handoverId="h1" />
         </MemoryRouter>
       </ServicesProvider>
@@ -171,7 +171,7 @@ describe("인수인계서 화면", () => {
     const dialog = screen.getByRole("dialog", { name: "후임자에게 넘길까요?" });
     const gapList = within(dialog).getByRole("list", { name: "비어 있는 칸" });
     const t1 = FAKE_SHEET.tasks[0]!;
-    expect(within(gapList).getByText(new RegExp(`^${t1.name} · 절차 요약`))).toBeInTheDocument();
+    expect(within(gapList).getByText(new RegExp(`^${t1.name} · 일의 순서`))).toBeInTheDocument();
     expect(within(dialog).getByText(/녹음에는 이름이나 연락처가 남아 있을 수 있어요/)).toBeInTheDocument();
 
     // 원칙 4: 빈 칸을 직접 확인해야 넘길 수 있다
@@ -182,8 +182,8 @@ describe("인수인계서 화면", () => {
 
     fireEvent.click(confirmBtn);
     await waitFor(() => expect(approveHandover).toHaveBeenCalledWith("h1", true));
-    expect(await screen.findByRole("dialog", { name: "후임자에게 넘겼어요" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "후임자 화면 보기" })).toBeInTheDocument();
+    const done = await screen.findByRole("dialog", { name: "후임자에게 넘겼어요" });
+    expect(within(done).getByRole("link", { name: "후임자 화면 보기" })).toHaveAttribute("href", "/handover/h1/successor");
   });
 
   it("[조금 더 채울게요]를 누르면 승인하지 않고 창을 닫는다", async () => {
@@ -211,5 +211,62 @@ describe("인수인계서 화면", () => {
 
     expect(await screen.findByRole("link", { name: "후임자 화면 보기" })).toHaveAttribute("href", "/handover/h1/successor");
     expect(screen.queryByRole("button", { name: "후임자에게 넘기기" })).not.toBeInTheDocument();
+  });
+
+  it("펼친 근거의 [더 여쭤봐 주세요]는 그 문장을 다시 묻게 하고, 오늘 질문으로 가는 길을 보여 준다", async () => {
+    const reaskHandoverSentence = vi.fn(async () => ({}));
+    renderPage({
+      getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: null })),
+      getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+      handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+      handoverMediaUrl: vi.fn((_id: string, path: string) => path),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      reaskHandoverSentence: reaskHandoverSentence as any,
+    });
+
+    const s1 = FAKE_SHEET.tasks[0]!.sections.exceptions[0]!;
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(s1.text.slice(0, 10)) }));
+    fireEvent.click(screen.getByRole("button", { name: "더 여쭤봐 주세요" }));
+    await waitFor(() => expect(reaskHandoverSentence).toHaveBeenCalledWith("h1", s1.id));
+    expect(await screen.findByText("오늘 질문 맨 앞에 넣어 뒀어요.")).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: "오늘 질문으로" });
+    expect(links.some((a) => a.getAttribute("href") === "/handover/h1/today")).toBe(true);
+  });
+
+  it("비어 있는 칸의 [오늘 질문에서 채우기]는 오늘의 질문 주소로 간다", async () => {
+    renderPage({
+      getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: null })),
+      getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+      handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+    });
+    expect((await screen.findAllByText("아직 비어 있어요")).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "오늘 질문에서 채우기" }).length).toBe(
+      FAKE_SHEET.tasks.reduce((n, t) => n + t.gaps.length, 0),
+    );
+  });
+
+  it("?approve=1로 열면 넘길까요? 확인 창이 바로 열린다", async () => {
+    renderPage(
+      {
+        getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: null })),
+        getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+        handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+      },
+      "/handover/h1/document?approve=1",
+    );
+    expect(await screen.findByRole("dialog", { name: "후임자에게 넘길까요?" })).toBeInTheDocument();
+  });
+
+  it("이미 넘긴 문서면 ?approve=1이어도 확인 창을 열지 않는다", async () => {
+    renderPage(
+      {
+        getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: "2026-11-29T10:00:00Z" })),
+        getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+        handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+      },
+      "/handover/h1/document?approve=1",
+    );
+    expect(await screen.findByRole("link", { name: "후임자 화면 보기" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
