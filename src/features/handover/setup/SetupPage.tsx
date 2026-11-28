@@ -41,6 +41,75 @@ const KIND_LABELS: Record<HandoverDocumentKind, string> = {
 
 const STEP_NAMES = ["떠나는 날", "업무 문서", "맡은 업무", "여쭤볼 계획"] as const;
 
+// ── 공통 헤더 (외부 컴포넌트 — 렌더 내부 정의 금지) ──
+function PageHeader({ role, onRoleChange }: { role: Role; onRoleChange: (r: Role) => void }) {
+  return (
+    <header className={s.topbar}>
+      <LogoLockup height={22} />
+      <div className={s.roleTabs}>
+        <button
+          type="button"
+          className={`${s.roleTab} ${role === "전임자" ? s.roleTabActive : ""}`}
+          onClick={() => onRoleChange("전임자")}
+        >전임자</button>
+        <button
+          type="button"
+          className={`${s.roleTab} ${role === "후임자" ? s.roleTabActive : ""}`}
+          onClick={() => onRoleChange("후임자")}
+        >후임자</button>
+      </div>
+    </header>
+  );
+}
+
+// ── 단계 탭 (외부 컴포넌트 — 렌더 내부 정의 금지) ──
+function StepTabs({
+  wizardStep,
+  handover,
+  onNavigate,
+}: {
+  wizardStep: WizardStep;
+  handover: Handover | null;
+  onNavigate: (step: WizardStep) => void;
+}) {
+  return (
+    <div className={s.stepTabs}>
+      {STEP_NAMES.map((name, i) => {
+        const n = (i + 1) as WizardStep;
+        const isActive = n === wizardStep;
+        const isDone = n < wizardStep;
+        const canClick = isDone && (n < 3 || handover !== null);
+        return (
+          <div
+            key={name}
+            role={canClick ? "button" : undefined}
+            tabIndex={canClick ? 0 : undefined}
+            onClick={canClick ? () => onNavigate(n) : undefined}
+            onKeyDown={
+              canClick
+                ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onNavigate(n); } }
+                : undefined
+            }
+            className={`${s.stepTab} ${isActive ? s.stepTabActive : ""} ${canClick ? s.stepTabClickable : ""}`}
+            aria-label={canClick ? `${n}단계 ${name}으로 돌아가기` : undefined}
+          >
+            <span className={`${s.stepTabNo} ${isActive ? s.stepTabNoActive : ""}`}>
+              {isDone ? "✓ " : ""}{n}단계
+            </span>
+            <span
+              className={`${s.stepTabName} ${
+                isActive ? s.stepTabNameActive : isDone ? s.stepTabNameDone : ""
+              }`}
+            >
+              {name}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function addDays(ymd: string, n: number): string {
   const d = new Date(`${ymd}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -240,13 +309,7 @@ export function SetupPage() {
   if (role === "후임자") {
     return (
       <div className={s.page}>
-        <header className={s.topbar}>
-          <LogoLockup height={22} />
-          <div className={s.roleTabs}>
-            <button type="button" className={s.roleTab} onClick={() => setRole("전임자")}>전임자</button>
-            <button type="button" className={`${s.roleTab} ${s.roleTabActive}`}>후임자</button>
-          </div>
-        </header>
+        <PageHeader role={role} onRoleChange={setRole} />
         <div className={s.successorWait}>
           <div className={s.successorCard}>
             <h2 className={s.successorTitle}>아직 전임자가 정리하고 계세요</h2>
@@ -272,7 +335,7 @@ export function SetupPage() {
   if (apiStep === "uploading") {
     return (
       <div className={s.page}>
-        <header className={s.topbar}><LogoLockup height={22} /></header>
+        <PageHeader role={role} onRoleChange={setRole} />
         <div className={s.loadingWrap}>
           <div className={s.loadingDots}><span /><span /><span /></div>
           <div>
@@ -284,55 +347,7 @@ export function SetupPage() {
     );
   }
 
-  // ── 공통 헤더 ──
-  const Header = () => (
-    <header className={s.topbar}>
-      <LogoLockup height={22} />
-      <div className={s.roleTabs}>
-        <button type="button" className={`${s.roleTab} ${s.roleTabActive}`}>전임자</button>
-        <button type="button" className={s.roleTab} onClick={() => setRole("후임자")}>후임자</button>
-      </div>
-    </header>
-  );
-
-  // ── 단계 탭 ──
-  const StepTabs = () => (
-    <div className={s.stepTabs}>
-      {STEP_NAMES.map((name, i) => {
-        const n = (i + 1) as WizardStep;
-        const isActive = n === wizardStep;
-        const isDone = n < wizardStep;
-        // 완료된 단계만 클릭해서 되돌아갈 수 있음 (3단계는 handover 필요)
-        const canClick = isDone && (n < 3 || handover !== null);
-        return (
-          <div
-            key={name}
-            role={canClick ? "button" : undefined}
-            tabIndex={canClick ? 0 : undefined}
-            onClick={canClick ? () => { setWizardStep(n); setErrorMsg(null); } : undefined}
-            onKeyDown={canClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWizardStep(n); setErrorMsg(null); } } : undefined}
-            className={`${s.stepTab} ${isActive ? s.stepTabActive : ""} ${canClick ? s.stepTabClickable : ""}`}
-            aria-label={canClick ? `${n}단계 ${name}으로 돌아가기` : undefined}
-          >
-            <span className={`${s.stepTabNo} ${isActive ? s.stepTabNoActive : ""}`}>
-              {isDone ? "✓ " : ""}{n}단계
-            </span>
-            <span
-              className={`${s.stepTabName} ${
-                isActive
-                  ? s.stepTabNameActive
-                  : isDone
-                    ? s.stepTabNameDone
-                    : ""
-              }`}
-            >
-              {name}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
+  function handleTabNavigate(n: WizardStep) { setWizardStep(n); setErrorMsg(null); }
 
   // ══════════════════════════════════════
   // 1단계: 떠나는 날
@@ -345,14 +360,14 @@ export function SetupPage() {
 
     return (
       <div className={s.page}>
-        <Header />
+        <PageHeader role={role} onRoleChange={setRole} />
         <div className={s.body}>
           <div>
             <h1 className={s.pageTitle}>시작하기 전에 몇 가지만 알려 주세요</h1>
             <p className={s.pageLead}>발령일과 업무 문서만 있으면 돼요.</p>
           </div>
 
-          <StepTabs />
+          <StepTabs wizardStep={wizardStep} handover={handover} onNavigate={handleTabNavigate} />
 
           <form onSubmit={goStep2} noValidate>
             <div className={s.card}>
@@ -432,14 +447,14 @@ export function SetupPage() {
   if (wizardStep === 2) {
     return (
       <div className={s.page}>
-        <Header />
+        <PageHeader role={role} onRoleChange={setRole} />
         <div className={s.body}>
           <div>
             <h1 className={s.pageTitle}>시작하기 전에 몇 가지만 알려 주세요</h1>
             <p className={s.pageLead}>발령일과 업무 문서만 있으면 돼요.</p>
           </div>
 
-          <StepTabs />
+          <StepTabs wizardStep={wizardStep} handover={handover} onNavigate={handleTabNavigate} />
 
           <div className={s.card}>
             <h2 className={s.cardTitle}>업무 문서를 올려 주세요</h2>
@@ -552,14 +567,14 @@ export function SetupPage() {
   if (wizardStep === 3 && handover) {
     return (
       <div className={s.page}>
-        <Header />
+        <PageHeader role={role} onRoleChange={setRole} />
         <div className={s.body}>
           <div>
             <h1 className={s.pageTitle}>시작하기 전에 몇 가지만 알려 주세요</h1>
             <p className={s.pageLead}>발령일과 업무 문서만 있으면 돼요.</p>
           </div>
 
-          <StepTabs />
+          <StepTabs wizardStep={wizardStep} handover={handover} onNavigate={handleTabNavigate} />
 
           <div className={s.card}>
             <div>
@@ -682,14 +697,14 @@ export function SetupPage() {
 
     return (
       <div className={s.page}>
-        <Header />
+        <PageHeader role={role} onRoleChange={setRole} />
         <div className={s.body}>
           <div>
             <h1 className={s.pageTitle}>시작하기 전에 몇 가지만 알려 주세요</h1>
             <p className={s.pageLead}>발령일과 업무 문서만 있으면 돼요.</p>
           </div>
 
-          <StepTabs />
+          <StepTabs wizardStep={wizardStep} handover={handover} onNavigate={handleTabNavigate} />
 
           <div className={s.card}>
             <h2 className={s.cardTitle}>하루에 {questionsPerDay}가지씩 여쭤볼게요</h2>
