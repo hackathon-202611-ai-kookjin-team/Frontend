@@ -7,6 +7,7 @@ import { SetupPage } from "./setup/SetupPage";
 import { TodayPage } from "./today/TodayPage";
 import { SuccessorPage } from "./successor/SuccessorPage";
 import { SheetPage } from "./sheet/SheetPage";
+import { HandoverShell } from "./HandoverShell";
 
 /** /handover — 넘겨줘 첫 화면(#3) */
 export function HandoverHomeRoute() {
@@ -21,20 +22,32 @@ export function HandoverNewRoute() {
 /** /handover/:handoverId — 전임자 · 오늘의 질문(#5) */
 export function HandoverTodayRoute() {
   const { handoverId = "" } = useParams();
-  return <TodayPage handoverId={handoverId} />;
+  return (
+    <HandoverShell role="owner">
+      <TodayPage handoverId={handoverId} />
+    </HandoverShell>
+  );
 }
 
 /** /handover/:handoverId/document — 전임자 · 자라는 인수인계서(#6) */
 export function HandoverSheetRoute() {
   const { handoverId = "" } = useParams();
-  return <SheetPage handoverId={handoverId} />;
+  return (
+    <HandoverShell role="owner">
+      <SheetPage handoverId={handoverId} />
+    </HandoverShell>
+  );
 }
 
 /** /handover/:handoverId/successor?token=… — 후임자(#7) */
 export function HandoverSuccessorRoute() {
   const { handoverId = "" } = useParams();
   useSuccessorLinkToken(handoverId);
-  return <SuccessorPage handoverId={handoverId} />;
+  return (
+    <HandoverShell role="successor">
+      <SuccessorPage handoverId={handoverId} />
+    </HandoverShell>
+  );
 }
 
 /**

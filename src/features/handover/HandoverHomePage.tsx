@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { useMutation } from "@tanstack/react-query";
-import { useApi } from "@/services/ServicesContext";
 import { loadHandoverToken } from "@/services/api/handoverToken";
-import { handoverErrorMessage } from "@/domain/handoverErrors";
+import { LogoLockup } from "@/shared/ui/Logo";
 import s from "./handoverHome.module.css";
 
 const LS_KEY = "handover.demo.ids";
@@ -21,65 +19,97 @@ function saveDemoId(id: string): void {
   try {
     const ids = loadDemoIds().filter((x) => x !== id);
     localStorage.setItem(LS_KEY, JSON.stringify([id, ...ids].slice(0, 10)));
-  } catch {
-    // 저장 실패해도 이동은 계속한다.
-  }
+  } catch {}
 }
 
-/**
- * /handover — 넘겨줘 첫 화면(이슈 #3).
- * 시연 시작: seedHandoverDemo()로 인수인계를 만들고 /handover/:id로 이동.
- * 처음부터 다시: reset=true로 시연 초기화 후 이동 (항상 표시).
- * 새 인수인계 시작: /handover/new (전임자 시작 설정 화면 #4).
- * 이전에 시작한 시연 목록: localStorage에서 불러와 바로 이동.
- */
 export function HandoverHomePage() {
-  const api = useApi();
   const navigate = useNavigate();
   const [demoIds] = useState<string[]>(() => loadDemoIds());
 
-  const seed = useMutation({
-    mutationFn: (reset: boolean) => api.seedHandoverDemo(reset || undefined),
-    onSuccess(handover) {
-      saveDemoId(handover.id);
-      void navigate(`/handover/${handover.id}`);
-    },
-  });
-
   return (
-    <div className={s.page}>
-      <main className={s.body}>
-        <header className={s.header}>
-          <h1 className={s.title}>넘겨줘</h1>
-          <p className={s.subtitle}>AI가 질문하고, 노하우는 전임자의 말로 남습니다.</p>
-        </header>
+    <div className={s.wrap}>
+      {/* 상단 헤더 */}
+      <header className={s.topBar}>
+        <LogoLockup height={28} />
+      </header>
 
-        <section className={s.section}>
-          <h2 className={s.sectionTitle}>시연</h2>
-          <div className={s.actions}>
-            <button
-              className={s.primaryBtn}
-              onClick={() => seed.mutate(false)}
-              disabled={seed.isPending}
-            >
-              {seed.isPending ? "준비 중…" : "시연 시작하기"}
-            </button>
-            <button
-              className={s.secondaryBtn}
-              onClick={() => seed.mutate(true)}
-              disabled={seed.isPending}
-            >
-              처음부터 다시
-            </button>
+      <div className={s.inner}>
+        {/* ── 히어로 ── */}
+        <section className={s.hero}>
+          <div>
+            <p className={s.eyebrow}>공공기관 인수인계 도우미</p>
+            <h1 className={s.heroTitle}>
+              떠나시기 전에,<br />
+              하루 몇 분만<br />
+              <em>이야기해 주세요</em>
+            </h1>
+            <p className={s.lead}>
+              업무 문서를 보면서 궁금한 걸 하나씩 여쭤볼게요.
+              말씀해 주신 그대로 후임자를 위한 인수인계서가 차곡차곡 채워져요.
+            </p>
+
+            <p className={s.heroSub}>처음 설정은 5분이면 끝나요.</p>
           </div>
-          {seed.isError && (
-            <p className={s.error}>{handoverErrorMessage(seed.error)}</p>
-          )}
+
+          {/* 오른쪽 미리보기 */}
+          <div className={s.vis} aria-hidden="true">
+            <div className={s.vCard}>
+              <span className={s.vHead}>인수인계서 · 애매할 때 판단 기준</span>
+              <p className={s.vBody}>
+                위반건축물 민원은 보통 건축과로 보내지만,{" "}
+                <mark>도로를 점용한 경우는 건설과로</mark> 넘긴다.
+              </p>
+            </div>
+            <div className={s.vCardAccent}>
+              <span className={s.qlabel}>여쭤볼게요</span>
+              <p className={s.qText}>도로 점용 여부는 무엇을 보고 판단하셨어요?</p>
+              <span className={s.micBtn}>🎙 말로 답하기</span>
+            </div>
+            <p className={s.vCap}>빈 칸마다 질문이 있고, 그 자리에서 답하면 칸이 채워져요.</p>
+          </div>
         </section>
 
+        {/* ── 이렇게 함께해요 ── */}
         <section className={s.section}>
-          <h2 className={s.sectionTitle}>실제 사용</h2>
-          <Link to="/handover/new" className={s.newLink}>
+          <h2>이렇게 함께해요</h2>
+          <ol className={s.how}>
+            <li className={s.howItem}>
+              <span className={s.howNum}>처음 5분</span>
+              <b>떠나는 날과 문서를 알려 주세요</b>
+              <p>업무분장표와 매뉴얼을 주시면 맡은 업무를 찾아서, 완성 목표일까지 여쭤볼 걸 나눠 둘게요.</p>
+            </li>
+            <li className={s.howItem}>
+              <span className={s.howNum}>하루 8분쯤</span>
+              <b>편하실 때 몇 가지만 답해 주세요</b>
+              <p>문서의 한 곳을 짚어서 여쭤볼게요. 말로 하셔도 되고 글로 쓰셔도 돼요.</p>
+            </li>
+            <li className={s.howItem}>
+              <span className={s.howNum}>떠나기 3일 전</span>
+              <b>훑어보시고 후임자에게 넘겨 주세요</b>
+              <p>남은 3일 동안 후임자가 미리 읽고, 궁금한 건 바로 물어볼 수 있어요.</p>
+            </li>
+          </ol>
+        </section>
+
+        {/* ── 약속 ── */}
+        <section className={s.promise}>
+          <div>
+            <p className={s.promiseLabel}>지어내지 않아요</p>
+            <p>말씀하신 것만 적어요. 모르는 건 모른다고 할게요.</p>
+          </div>
+          <div>
+            <p className={s.promiseLabel}>모든 문장에 원래 말씀이 붙어 있어요</p>
+            <p>문장을 누르면 어떤 질문에 어떻게 답하셨는지, 녹음까지 들을 수 있어요.</p>
+          </div>
+          <div>
+            <p className={s.promiseLabel}>넘기는 건 전임자가 정해요</p>
+            <p>직접 확인하고 넘기시기 전에는 후임자가 볼 수 없어요.</p>
+          </div>
+        </section>
+
+        {/* ── 실제 사용 / 이전 세션 ── */}
+        <section>
+          <Link to="/handover/new" className={s.btnPrimary}>
             새 인수인계 시작 →
           </Link>
         </section>
@@ -105,7 +135,7 @@ export function HandoverHomePage() {
             </ul>
           </section>
         )}
-      </main>
+      </div>
     </div>
   );
 }
