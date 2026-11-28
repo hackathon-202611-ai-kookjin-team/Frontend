@@ -1,3 +1,4 @@
+import { handoverErrorMessage } from "@/domain/handoverErrors";
 import type { Handover } from "@/domain/types";
 import { clearHandoverTokenMemory, loadHandoverToken, saveHandoverToken } from "./handoverToken";
 import { HttpExplainApi } from "./HttpExplainApi";
@@ -143,6 +144,81 @@ describe("넘겨줘 토큰 헤더", () => {
 
     const second = setup(() => new Response(null, { status: 204 }));
     await expect(second.api.editHandoverSentence("h1", "s31", "")).resolves.toBeNull();
+  });
+});
+
+describe("말로 고치기", () => {
+  beforeEach(() => saveHandoverToken("h1", "owner", "own-1"));
+
+  const proposal = {
+    proposal_id: "ve1",
+    task_id: "t1",
+    instruction: "건축과가 아니라 건설과야",
+    before: [{ id: "s1", section: "people", text: "건축과로 넘긴다." }],
+    after: [{ section: "people", text: "건설과로 넘긴다." }],
+    fallback: false,
+  };
+
+  it("고친 안 받기는 multipart로 sentence_ids(JSON)·녹음·길이를 보내고 전임자 토큰을 싣는다", async () => {
+    const { api, call } = setup(() => jsonResponse(proposal, 201));
+    const audio = new Blob(["x"], { type: "audio/webm" });
+    const result = await api.proposeHandoverVoiceEdit("h1", ["s1", "s2"], {
+      audio,
+      duration_sec: 3.456,
+      device_transcript: "건축과가 아니라 건설과야",
+      client_attempt_id: "ve-try-1",
+    });
+    expect(result).toEqual(proposal);
+    expect(call().url).toBe("/api/handovers/h1/document/voice-edit");
+    expect(call().init.method).toBe("POST");
+    expect(call().headers.get("X-Handover-Token")).toBe("own-1");
+    const form = call().init.body as FormData;
+    expect(form).toBeInstanceOf(FormData);
+    expect(form.get("sentence_ids")).toBe(JSON.stringify(["s1", "s2"]));
+    expect(form.get("audio")).toBeInstanceOf(Blob);
+    expect(form.get("duration_sec")).toBe("3.46");
+    expect(form.get("device_transcript")).toBe("건축과가 아니라 건설과야");
+    expect(form.get("client_attempt_id")).toBe("ve-try-1");
+  });
+
+  it("기기 받아쓰기만 보내면 녹음·길이는 빠진다", async () => {
+    const { api, call } = setup(() => jsonResponse({ ...proposal, after: [], fallback: true }, 201));
+    const result = await api.proposeHandoverVoiceEdit("h1", ["s1"], { device_transcript: "이 문장 지워 줘" });
+    expect(result.fallback).toBe(true);
+    const form = call().init.body as FormData;
+    expect(form.get("sentence_ids")).toBe('["s1"]');
+    expect(form.has("audio")).toBe(false);
+    expect(form.has("duration_sec")).toBe(false);
+    expect(form.has("client_attempt_id")).toBe(false);
+  });
+
+  it("고친 안 넣기는 …/apply로 POST하고 바뀐 문장을 돌려준다", async () => {
+    const applied = {
+      document_changes: { task_id: "t1", added: [], updated: ["s1"], dropped: 0, raw: 0 },
+      sentences: [
+        { id: "s1", task_id: "t1", section: "people", text: "건설과로 넘긴다.", edited: true, original_text: "건축과로 넘긴다.", masked: false, pii_check: false, changed_after_approval: false },
+      ],
+    };
+    const { api, call } = setup(() => jsonResponse(applied));
+    await expect(api.applyHandoverVoiceEdit("h1", "ve1")).resolves.toEqual(applied);
+    expect(call().url).toBe("/api/handovers/h1/document/voice-edit/ve1/apply");
+    expect(call().init.method).toBe("POST");
+    expect(call().headers.get("X-Handover-Token")).toBe("own-1");
+  });
+
+  it("고친 안 버리기는 DELETE하고 204를 받는다", async () => {
+    const { api, call } = setup(() => new Response(null, { status: 204 }));
+    await expect(api.discardHandoverVoiceEdit("h1", "ve1")).resolves.toBeUndefined();
+    expect(call().url).toBe("/api/handovers/h1/document/voice-edit/ve1");
+    expect(call().init.method).toBe("DELETE");
+    expect(call().headers.get("X-Handover-Token")).toBe("own-1");
+  });
+
+  it("그사이 문장이 바뀌었으면 PROPOSAL_STALE로 던지고 화면 문구로 바뀐다", async () => {
+    const { api } = setup(() => jsonResponse({ code: "PROPOSAL_STALE", message: "stale" }, 409));
+    const error = await api.applyHandoverVoiceEdit("h1", "ve1").catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 409, code: "PROPOSAL_STALE" });
+    expect(handoverErrorMessage(error)).toBe("그사이 문장이 바뀌었어요. 다시 골라 주세요.");
   });
 });
 

@@ -20,6 +20,11 @@ describe("handoverErrorMessage", () => {
     expect(handoverErrorMessage(err(503, "TRANSCRIPTION_FAILED"))).toBe("받아쓰지 못했어요. 같은 녹음을 다시 보내 주세요.");
   });
 
+  it("말로 고치기의 고친 안 오류는 다시 말하거나 다시 고르게 한다", () => {
+    expect(handoverErrorMessage(err(404, "PROPOSAL_NOT_FOUND"))).toBe("고친 안이 없어요. 다시 말해 주세요.");
+    expect(handoverErrorMessage(err(409, "PROPOSAL_STALE"))).toBe("그사이 문장이 바뀌었어요. 다시 골라 주세요.");
+  });
+
   it("HWPX 내보내기 오류는 잠시 뒤 다시 누르게 한다", () => {
     expect(handoverErrorMessage(err(503, "EXPORT_UNAVAILABLE"))).toBe("한글 내보내기 엔진이 없어요. 잠시 뒤 다시 눌러 주세요.");
     expect(handoverErrorMessage(err(503, "EXPORT_FAILED"))).toBe("한글 파일을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.");

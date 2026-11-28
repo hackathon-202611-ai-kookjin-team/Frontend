@@ -14,6 +14,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   ALREADY_STARTED: "인터뷰를 시작해서 업무 목록은 바꿀 수 없어요.",
   MOVED_READ_ONLY: "발령일이 지나서 이제 읽기만 할 수 있어요.",
   SENTENCE_NOT_FOUND: "그 문장은 이미 지워졌어요. 화면을 새로 고쳐 주세요.",
+  PROPOSAL_NOT_FOUND: "고친 안이 없어요. 다시 말해 주세요.",
+  PROPOSAL_STALE: "그사이 문장이 바뀌었어요. 다시 골라 주세요.",
   GAPS_REMAIN: "아직 빈 칸이 있어요. 빈 칸을 확인한 뒤 넘겨 주세요.",
   TODAY_NOT_DONE: "오늘 질문을 먼저 끝내 주세요.",
   NOTHING_TO_PULL: "더 당겨 올 질문이 없어요.",
