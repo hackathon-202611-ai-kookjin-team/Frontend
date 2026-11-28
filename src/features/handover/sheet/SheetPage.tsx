@@ -11,7 +11,6 @@ import type {
 } from "@/domain/types";
 import { DemoNextDay } from "../DemoNextDay";
 import { OwnerNav } from "../OwnerNav";
-import { FAKE_SHEET } from "./fixtures";
 import s from "./sheet.module.css";
 
 const SECTION_LABEL: Record<HandoverSectionKey, string> = {
@@ -52,7 +51,8 @@ export function SheetPage({ handoverId }: Props) {
     retry: 1,
   });
 
-  const sheet = sheetData ?? (error ? FAKE_SHEET : undefined);
+  // 오류일 때 가짜 문장으로 채우지 않는다(원칙 1·2: 지어내지 않음, 모든 문장은 실제 답과 연결). 아래에서 오류 문구 + 다시 시도.
+  const sheet = sheetData;
 
   const { data: handover } = useQuery({
     queryKey: ["handover", handoverId],
