@@ -16,23 +16,21 @@
 
 아래는 이 저장소(프론트엔드)에만 해당하는 규칙이다. API는 [Backend](https://github.com/hackathon-202611-ai-kookjin-team/Backend).
 
-> 아래 구조·규칙 설명은 설명해봐에서 가져온 지금 코드 기준이다. 넘겨줘 기능을 만들면서 함께 고친다.
-
 ## 구조
 - React 19, TypeScript(strict, `noUncheckedIndexedAccess`), Vite, react-router, @tanstack/react-query, vitest. 별칭 `@/` = `src/`.
-- `src/domain/types.ts` — 백엔드 응답 모양 그대로(Backend의 `API.md`가 기준). 화면 전용 계산은 `src/domain/*.ts` 순수 함수 + 테스트.
-- `src/services/api/` — `ExplainApi`(포트, 역할별 인터페이스) + `HttpExplainApi`(어댑터). 화면은 fetch를 직접 쓰지 않는다.
-- 교수 첫 화면(대시보드)의 집계(오늘 할 일·과목별 묶음·어려워한 기준·최근 제출)는 `src/domain/dashboard.ts` 순수 함수. 학교·학과·교수·학기는 `GET /api/profile`(윗줄 학교 칩도 같은 쿼리 `["profile"]`).
-- 응시 중 오류는 `features/exam/model/examErrors.ts`가 다음 할 일로 나눈다: 응시가 없음(끝 화면, 과제 링크로 다시 시작) / 연결 문제(녹음한 답 다시 보내기) / 녹음 문제(새로 녹음) / 그 밖(이어서 하기).
-- `src/features/*` — 기능별 화면: `assignments`(대시보드·과제·편집 마법사·미리 보기·검수·학생 입장), `exam`(응시), `review`(교수 리포트), `paper`(학생이 낸 종이), `overview`(모든 응시), `start`(한 명 빠른 시연), `side-camera`.
-- `src/shared/ui` — 공용 컴포넌트, `src/shared/lib` — 훅·소리·시간.
+- `src/app/App.tsx` — 경로 표. `/`는 `/handover`로 보내고, 넘겨줘 경로(`/handover`, `/handover/new`, `/handover/:handoverId`, `…/document`, `…/successor`)와 없는 주소만 있다.
+- `src/domain/types.ts` — 백엔드 응답 모양 그대로(Backend의 `API.md` §8이 기준). 화면 전용 계산은 `src/domain/*.ts` 순수 함수 + 테스트(예: `handoverErrors.ts` = 오류 코드 → 화면 문구 한 문장).
+- `src/services/api/` — `ExplainApi`(포트, 넘겨줘 `HandoverApi`) + `HttpExplainApi`(어댑터). 화면은 fetch를 직접 쓰지 않는다. 전임자·후임자 토큰은 `handoverToken.ts`가 이 기기에 보관하고 요청마다 `X-Handover-Token`(그림·소리·내려받기 주소는 `?token=`)으로 싣는다. `ExplainApi`·`HttpExplainApi` 이름과 토큰 저장 키(`seolmyeong.handoverToken.*`)는 예전 이름 그대로 둔다(바꾸면 열린 작업과 시연 기기에 보관한 토큰이 깨진다).
+- `src/services/media/`(마이크·답 녹음), `src/services/speech/`(기기 받아쓰기) — 포트 + 브라우저 어댑터. 조립은 `ServicesContext.tsx` 한 곳.
+- `src/features/handover/` — 넘겨줘 화면. `routes.tsx`가 경로마다 그린다: 첫 화면(`HandoverHomePage`), `setup`(시작 설정), `today`(오늘의 질문), `sheet`(자라는 인수인계서·말로 고치기·승인), `successor`(후임자). 여러 화면이 함께 쓰는 것: `AnchorHighlight`(문서의 짚은 곳), `OwnerNav`, `DemoNextDay`, `HwpxDownloadButton`.
+- `src/shared/ui` — 공용 컴포넌트(버튼·입력 칸·윗줄·불러오는 중·오류 화면), 로고·쫑이·아이콘. `src/shared/lib` — 작은 도우미.
 
 ## 화면 원칙
-- **종이 하나**: 학생이 낸 쪽 그림(`features/paper/Paper.tsx`, `material: "pages"`)이 만든 직후·응시·리포트·반 지도에 그대로 이어진다. 질문은 그 위의 상자.
-- **응시 무대**(`features/exam/components/Stage.tsx`): 넓은 화면은 왼쪽 종이 + 짚은 곳 옆 질문 카드. 좁은 화면은 질문 아래 잘라 낸 조각(`RegionCrop`) + 아래 녹음 막대. 답하는 도중에는 화면 배치를 바꾸지 않는다(시간 다시 받기 방지).
-- **쫑이**(면접관 캐릭터)와 효과음(`shared/lib/sound.ts`): 상태를 보여 주는 용도. 소리 켬/끔은 기기에 저장.
-- **토큰**: `shared/styles/global.css`(SUIT, 코발트 #2E5BFF, 판정 색은 `data-tone`=understood/partial/not_explained/plain). 새 색·글꼴을 늘리지 않는다.
-- 판정 색은 글자·모양(● ◐ ○)과 함께. 키보드 포커스, 움직임 줄이기 설정을 지킨다. 390px 폭에서 깨지지 않게.
+- **휴대폰 먼저**: 390px 폭에서 먼저 맞추고 PC(1440)에서도 깨지지 않게 한다.
+- **문서의 한 곳을 짚는다**: 질문은 올린 문서의 쪽 그림 위 상자와 인용(`AnchorHighlight`)으로 보여 준다. 서버가 위치(`box`)를 못 찾으면 상자 없이 쪽 그림과 인용만 보여 준다.
+- **쫑이**(면접관 캐릭터, `shared/ui/Zzong.tsx`)와 로고(`shared/ui/Logo.tsx`): 상태를 보여 주는 용도.
+- **토큰**: `shared/styles/global.css`(SUIT, 코발트 #2E5BFF, 표시 색은 `data-tone`). 새 색·글꼴을 늘리지 않는다.
+- 색은 글자·모양과 함께. 키보드 포커스, 움직임 줄이기 설정을 지킨다.
 - 빈 화면·불러오는 중·오류는 무엇이 일어났고 무엇을 하면 되는지 한 문장 + 한 가지 행동.
 
 ## 작업 규칙

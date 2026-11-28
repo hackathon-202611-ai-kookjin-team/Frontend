@@ -1,17 +1,10 @@
-/** 실시간 대화용 음성 포트. 화면은 이 인터페이스만 알고, 브라우저 API는 어댑터에만 있다. */
+/** 말 받아쓰기 포트. 화면은 이 인터페이스만 알고, 브라우저 API는 어댑터에만 있다. */
 
 /** 말하는 대로 글자로 바꿔 준다. onText에는 start() 이후 지금까지의 말 전체가 온다. */
 export interface LiveTranscriber {
   readonly supported: boolean;
   start(onText: (text: string) => void): void;
   stop(): void;
-}
-
-/** 글을 소리 내어 읽는다. 다 읽으면(또는 끊기면) 끝난다. */
-export interface Speaker {
-  readonly supported: boolean;
-  speak(text: string): Promise<void>;
-  cancel(): void;
 }
 
 type Result = ArrayLike<{ transcript: string }> & { isFinal: boolean };
@@ -85,40 +78,5 @@ export class WebSpeechTranscriber implements LiveTranscriber {
     } catch {
       /* 무시 */
     }
-  }
-}
-
-/** 브라우저 음성 합성. 품질은 기기마다 다르다(실시간 음성 모델이 붙기 전의 대체 수단). */
-export class WebSpeechSpeaker implements Speaker {
-  readonly supported = typeof window !== "undefined" && "speechSynthesis" in window;
-  private done: (() => void) | null = null;
-
-  speak(text: string): Promise<void> {
-    this.cancel();
-    if (!this.supported) return Promise.resolve();
-    return new Promise((resolve) => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "ko-KR";
-      u.rate = 1.05;
-      u.pitch = 1.3;
-      const voice = window.speechSynthesis.getVoices().find((v) => v.lang.startsWith("ko"));
-      if (voice) u.voice = voice;
-      // 일부 브라우저는 onend를 안 부른다. 글자 수로 잡은 상한에서 끝낸다.
-      const guard = window.setTimeout(finish, 2500 + text.length * 220);
-      function finish() {
-        window.clearTimeout(guard);
-        resolve();
-      }
-      this.done = finish;
-      u.onend = finish;
-      u.onerror = finish;
-      window.speechSynthesis.speak(u);
-    });
-  }
-
-  cancel() {
-    if (this.supported) window.speechSynthesis.cancel();
-    this.done?.();
-    this.done = null;
   }
 }
