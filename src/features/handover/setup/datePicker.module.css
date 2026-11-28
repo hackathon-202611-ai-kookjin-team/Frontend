@@ -1,0 +1,166 @@
+/* DatePicker — --nv-* 토큰 완전 적용 */
+
+.wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 300px;
+  width: 100%;
+}
+
+/* ── 트리거 버튼 ── */
+.trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--nv-side-act);
+  background: var(--nv-side);
+  color: var(--nv-side-ink);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 150ms;
+  text-align: left;
+}
+.trigger:hover { border-color: var(--nv-pri); }
+.triggerOpen { border-color: var(--nv-pri); }
+.triggerError { border-color: var(--nv-seal); }
+
+.triggerText { flex: 1; }
+.triggerPlaceholder { color: var(--nv-side-mute); font-size: 18px; }
+
+.icon {
+  width: 22px;
+  height: 22px;
+  color: var(--nv-side-mute);
+  flex: none;
+  transition: color 150ms;
+}
+.trigger:hover .icon,
+.triggerOpen .icon { color: var(--nv-pri); }
+
+/* ── 팝업 ── */
+.popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 100;
+  background: var(--nv-side-2);
+  border: 1px solid var(--nv-side-act);
+  border-radius: 18px;
+  padding: 14px;
+  min-width: 280px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+/* ── 네비게이션 ── */
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+.navTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--nv-side-ink);
+}
+.navBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--nv-side-mute);
+  transition: background 150ms, color 150ms;
+}
+.navBtn:hover {
+  background: var(--nv-side);
+  color: var(--nv-side-ink);
+}
+.navBtn svg { width: 16px; height: 16px; }
+
+/* ── 그리드 (7열) ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+/* ── 공통 셀 ── */
+.cell {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+/* ── 요일 헤더 ── */
+.weekday {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nv-side-mute);
+  margin-bottom: 2px;
+}
+
+/* ── 날짜 버튼 ── */
+.day {
+  font-size: 14px;
+  color: var(--nv-side-ink);
+  cursor: pointer;
+  transition: background 100ms, color 100ms;
+  font-variant-numeric: tabular-nums;
+}
+.day:hover:not(:disabled):not(.selected) {
+  background: var(--nv-side);
+}
+.today {
+  background: var(--nv-side);
+  font-weight: 700;
+  color: var(--nv-pri);
+}
+.selected {
+  background: var(--nv-pri) !important;
+  color: var(--nv-on-pri) !important;
+  font-weight: 700;
+}
+.disabled {
+  color: var(--nv-side-mute);
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.sun { color: var(--nv-seal); }
+.sat { color: #7ab8f5; }
+
+/* ── 하단 ── */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--nv-side-act);
+}
+.footerBtn {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nv-side-mute);
+  padding: 4px 8px;
+  border-radius: 7px;
+  transition: background 150ms, color 150ms;
+}
+.footerBtn:hover { background: var(--nv-side); color: var(--nv-seal); }
+.footerBtnRight {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nv-pri);
+  padding: 4px 8px;
+  border-radius: 7px;
+  transition: background 150ms;
+}
+.footerBtnRight:hover { background: var(--nv-side); }

@@ -17,6 +17,7 @@ import { ApiError } from "@/services/api/ExplainApi";
 import { useApi } from "@/services/ServicesContext";
 import { NvButton } from "@/shared/ui/NvButton";
 import { LogoLockup } from "@/shared/ui/Logo";
+import { DatePicker } from "./DatePicker";
 import s from "./setup.module.css";
 
 type WizardStep = 1 | 2 | 3 | 4;
@@ -92,7 +93,6 @@ export function SetupPage() {
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dateInputRef = useRef<HTMLInputElement>(null);
 
   // 3단계
   const [newTaskName, setNewTaskName] = useState("");
@@ -352,32 +352,17 @@ export function SetupPage() {
               <h2 className={s.cardTitle}>언제 떠나세요?</h2>
 
               <div>
-                <div className={s.dateInputWrap}>
-                  <input
-                    ref={dateInputRef}
-                    id="field-date"
-                    aria-label="발령일"
-                    className={`${s.dateInput} ${dateError ? s.dateInputError : ""}`}
-                    type="date"
-                    value={departureDate}
-                    min={minDeparture}
-                    onChange={(e) => {
-                      setDepartureDate(e.target.value);
-                      setDateError(null);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className={s.dateIconBtn}
-                    aria-label="달력 열기"
-                    onClick={() => dateInputRef.current?.showPicker?.()}
-                  >
-                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-                      <rect x="2" y="4" width="16" height="14" rx="3" />
-                      <path d="M2 8h16M6 2v4M14 2v4" strokeLinecap="round" />
-                    </svg>
-                  </button>
-                </div>
+                <DatePicker
+                  id="field-date"
+                  ariaLabel="발령일"
+                  value={departureDate}
+                  min={minDeparture}
+                  hasError={!!dateError}
+                  onChange={(ymd) => {
+                    setDepartureDate(ymd);
+                    setDateError(null);
+                  }}
+                />
                 {dateError && <p className={s.fieldError} style={{ marginTop: 6 }}>{dateError}</p>}
               </div>
 
