@@ -59,7 +59,7 @@ export function SuccessorPage({ handoverId }: Props) {
     setTab("sheet");
     setTimeout(() => {
       const el = sentenceRefs.current.get(sentenceId);
-      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
     }, 50);
   };
 
