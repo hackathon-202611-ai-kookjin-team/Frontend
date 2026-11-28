@@ -129,13 +129,6 @@ a {
   white-space: nowrap;
 }
 
-/* 시험 화면의 질문·코드는 선택·복사되지 않게 한다. */
-.no-copy {
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -143,14 +136,5 @@ a {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
-  }
-}
-
-@media (max-width: 640px) {
-  .hide-phone {
-    display: none;
-  }
-  kbd {
-    display: none;
   }
 }

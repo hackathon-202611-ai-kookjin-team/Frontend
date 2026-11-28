@@ -1,0 +1,265 @@
+.page {
+  min-height: 100dvh;
+  padding: 24px 20px 100px;
+  max-width: 390px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 요약 카드 */
+.summaryCard {
+  background: var(--blue-50);
+  border-radius: var(--r-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--text);
+}
+.summaryCard:hover { background: var(--blue-100); }
+.summaryTitle { font-size: 15px; font-weight: 600; color: var(--blue); }
+.summaryMeta { font-size: 13px; color: var(--gray-600); }
+
+/* 오늘 진행 헤더 */
+.todayHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.todayTitle { font-size: 20px; font-weight: 700; }
+.todayMeta { font-size: 14px; color: var(--gray-600); }
+
+/* 업무 그룹 */
+.taskGroup { display: flex; flex-direction: column; gap: 8px; }
+.taskName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-600);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.questionList { display: flex; flex-direction: column; gap: 6px; }
+
+/* 질문 카드 */
+.questionCard {
+  background: var(--bg);
+  border: 1px solid var(--gray-100);
+  border-radius: var(--r-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-card);
+}
+.questionCard[data-active="true"] { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-100); }
+.questionCard[data-done="true"] { opacity: 0.5; }
+
+.anchor {
+  background: var(--gray-50);
+  border-radius: var(--r-chip);
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--gray-600);
+}
+.anchorLabel { font-weight: 600; margin-bottom: 4px; }
+.anchorExcerpt { line-height: 1.6; white-space: pre-wrap; }
+
+/* AnchorHighlight 쪽 그림: 폰 화면에서 너무 크지 않게 */
+.anchorImg {
+  max-height: 40vh;
+  overflow-y: auto;
+  border-radius: var(--r-chip);
+}
+
+.turnPrompt { font-size: 16px; line-height: 1.6; font-weight: 500; }
+.turnQuote {
+  background: var(--part-50);
+  border-left: 3px solid var(--part);
+  border-radius: 0 var(--r-chip) var(--r-chip) 0;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--part);
+  margin-bottom: 2px;
+}
+
+/* 오디오 */
+.audioRow { display: flex; align-items: center; gap: 8px; }
+.audioError { font-size: 13px; color: var(--gray-400); }
+
+/* 녹음 버튼 / 상태 */
+.recordBtn {
+  width: 100%;
+  padding: 14px;
+  border-radius: var(--r-control);
+  background: var(--blue);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+.recordBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+.recordBtn:hover:not(:disabled) { background: var(--blue-600); }
+
+.recordingRow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.recordingLabel { font-size: 14px; color: var(--gray-600); }
+.stopBtn {
+  width: 100%;
+  padding: 14px;
+  border-radius: var(--r-control);
+  background: var(--no);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+.stopBtn:hover { background: #c93338; }
+
+/* 받아쓰기 미리보기 */
+.deviceTranscript {
+  font-size: 13px;
+  color: var(--gray-600);
+  font-style: italic;
+  min-height: 1.5em;
+}
+
+/* 전송 결과 */
+.transcript {
+  background: var(--gray-50);
+  border-radius: var(--r-chip);
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.transcriptLabel { font-size: 12px; color: var(--gray-400); margin-bottom: 4px; }
+
+/* 인수인계서 알림 */
+.docNotice {
+  background: var(--ok-50);
+  border-radius: var(--r-card);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--ok);
+  font-weight: 600;
+  font-size: 14px;
+}
+.docNotice:hover { background: var(--ok-50); filter: brightness(0.97); }
+
+/* 에러 */
+.errorRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.errorMsg { font-size: 14px; color: var(--no); }
+.retryBtn {
+  padding: 8px 14px;
+  border-radius: var(--r-control);
+  background: var(--no-50);
+  color: var(--no);
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+
+/* 타자 답 */
+.textInput {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--r-control);
+  font-size: 15px;
+  font-family: var(--sans);
+  resize: vertical;
+  min-height: 80px;
+}
+.textInput:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-100); }
+.sendTextBtn {
+  align-self: flex-end;
+  padding: 10px 20px;
+  border-radius: var(--r-control);
+  background: var(--blue);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+.sendTextBtn:disabled { opacity: 0.5; }
+
+/* 오늘 끝 */
+.donePage {
+  min-height: 100dvh;
+  padding: 40px 20px 100px;
+  max-width: 390px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.doneTitle { font-size: 24px; font-weight: 700; }
+.doneStats {
+  background: var(--gray-50);
+  border-radius: var(--r-card);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.statRow { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+.statVal { font-weight: 700; color: var(--blue); }
+.taskProgressList { display: flex; flex-direction: column; gap: 8px; }
+.taskProgressRow { display: flex; flex-direction: column; gap: 4px; }
+.taskProgressLabel { font-size: 13px; color: var(--gray-600); }
+.progressBar { height: 6px; background: var(--gray-100); border-radius: 3px; overflow: hidden; }
+.progressFill { height: 100%; background: var(--blue); border-radius: 3px; }
+.doneActions { display: flex; flex-direction: column; gap: 10px; }
+.primaryBtn {
+  width: 100%;
+  padding: 16px;
+  border-radius: var(--r-control);
+  background: var(--blue);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  display: block;
+}
+.primaryBtn:hover { background: var(--blue-600); }
+.secondaryBtn {
+  width: 100%;
+  padding: 16px;
+  border-radius: var(--r-control);
+  background: var(--gray-50);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  border: 1px solid var(--gray-200);
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  display: block;
+}
+.secondaryBtn:hover { background: var(--gray-100); }
+
+.loadingText { font-size: 15px; color: var(--gray-600); padding: 40px 20px; text-align: center; }
+.errorPage { padding: 40px 20px; font-size: 15px; color: var(--no); }
