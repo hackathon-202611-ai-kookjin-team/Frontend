@@ -1,34 +1,26 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/services/ServicesContext";
 import { handoverErrorMessage } from "@/domain/handoverErrors";
 import type {
+  HandoverBasis,
   HandoverSheet,
   HandoverSentence,
-  HandoverSheetTask,
   HandoverSectionKey,
 } from "@/domain/types";
+import { cx } from "@/shared/lib/cx";
 import { DemoNextDay } from "../DemoNextDay";
 import { HwpxDownloadButton } from "../HwpxDownloadButton";
 import { NvButton, NvLinkButton } from "@/shared/ui/NvButton";
 import { NvChip } from "@/shared/ui/NvChip";
 import { NvConfirmModal } from "@/shared/ui/NvConfirmModal";
-import { NvProgressBar } from "@/shared/ui/NvProgressBar";
 import { NvSeal } from "@/shared/ui/NvSeal";
 import { VoiceEditPanel } from "./VoiceEditPanel";
 import s from "./sheet.module.css";
 import vs from "./voiceEdit.module.css";
 
 const SECTION_LABEL: Record<HandoverSectionKey, string> = {
-  procedure: "절차",
-  exceptions: "예외",
-  people: "사람",
-  schedule: "일정",
-  mistakes: "실수",
-};
-
-const SECTION_LABEL_FULL: Record<HandoverSectionKey, string> = {
   procedure: "절차 요약",
   exceptions: "예외와 판단 기준",
   people: "협의할 사람",
@@ -36,13 +28,20 @@ const SECTION_LABEL_FULL: Record<HandoverSectionKey, string> = {
   mistakes: "자주 하는 실수",
 };
 
-const SECTIONS: HandoverSectionKey[] = [
-  "procedure",
-  "exceptions",
-  "people",
-  "schedule",
-  "mistakes",
-];
+const SECTIONS: HandoverSectionKey[] = ["procedure", "exceptions", "people", "schedule", "mistakes"];
+
+/** "2026-12-03" → "12월 3일" */
+function fmtDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  return `${Number(m[2])}월 ${Number(m[3])}일`;
+}
+
+function fmtTime(sec: number): string {
+  const v = Math.max(0, Math.floor(sec));
+  return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
+}
 
 interface Props {
   handoverId: string;
@@ -69,25 +68,33 @@ export function SheetPage({ handoverId }: Props) {
   const navigate = useNavigate();
   const goToToday = () => void navigate(`/handover/${handoverId}`);
 
-  const [activeTaskId, setActiveTaskId] = useState<string>("");
-  const [selectedSentence, setSelectedSentence] = useState<HandoverSentence | null>(null);
+  // 시안의 흐름: 문장을 누르면 그 아래 근거가 펼쳐지고, 근거 안의 [직접 고칠게요]를 누르면 그 자리에 편집기가 열린다.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [showApproveModal, setShowApproveModal] = useState(false);
-  const [acceptGaps, setAcceptGaps] = useState(false);
+  const [showDoneModal, setShowDoneModal] = useState(false);
 
   // 말로 고치기: 선택된 문장 목록 + 반영 직후 강조할 id 목록 + 선택 제한 안내
   const [voiceSelectedIds, setVoiceSelectedIds] = useState<string[]>([]);
   const [highlightedIds, setHighlightedIds] = useState<string[]>([]);
   const [voiceSelectHint, setVoiceSelectHint] = useState<string | null>(null);
 
-  const activeTask =
-    sheet?.tasks.find((t) => t.task_id === (activeTaskId || sheet.tasks[0]?.task_id)) ??
-    sheet?.tasks[0];
+  const invalidateSheet = () => void qc.invalidateQueries({ queryKey: ["handover", handoverId, "sheet"] });
+
+  const editMut = useMutation({
+    mutationFn: ({ id, text }: { id: string; text: string }) => api.editHandoverSentence(handoverId, id, text),
+    onSuccess() {
+      invalidateSheet();
+      setEditingId(null);
+    },
+  });
 
   const approveMut = useMutation({
     mutationFn: (accept: boolean) => api.approveHandover(handoverId, accept),
     onSuccess() {
       void qc.invalidateQueries({ queryKey: ["handover", handoverId] });
       setShowApproveModal(false);
+      setShowDoneModal(true);
     },
   });
 
@@ -114,7 +121,10 @@ export function SheetPage({ handoverId }: Props) {
 
   const isDemo = handover?.demo ?? false;
   const isApproved = sheet.approved_at !== null;
+  const ownerName = handover?.owner_name || "전임자";
+  const allSentences = sheet.tasks.flatMap((t) => Object.values(t.sections).flat());
   const totalGaps = sheet.tasks.reduce((n, t) => n + t.gaps.length, 0);
+  const successorPath = `/handover/${handoverId}/successor`;
 
   // 말로 고치기: 선택 토글 (1~5개, 같은 업무 제한)
   const toggleVoiceSelect = (sent: HandoverSentence, taskId: string) => {
@@ -123,9 +133,8 @@ export function SheetPage({ handoverId }: Props) {
         setVoiceSelectHint(null);
         return prev.filter((id) => id !== sent.id);
       }
-      // 같은 업무 확인
       const selectedTaskIds = sheet.tasks
-        .filter((t) => t.sections && Object.values(t.sections).flat().some((s) => prev.includes(s.id)))
+        .filter((t) => Object.values(t.sections).flat().some((x) => prev.includes(x.id)))
         .map((t) => t.task_id);
       if (selectedTaskIds.length > 0 && !selectedTaskIds.includes(taskId)) {
         setVoiceSelectHint("같은 업무 안에서만 고를 수 있어요.");
@@ -140,373 +149,191 @@ export function SheetPage({ handoverId }: Props) {
     });
   };
 
-  const voiceSelectedSentences = sheet.tasks
-    .flatMap((t) => Object.values(t.sections).flat())
-    .filter((s) => voiceSelectedIds.includes(s.id));
+  const voiceSelectedSentences = allSentences.filter((x) => voiceSelectedIds.includes(x.id));
 
   const handleVoiceApplied = (updatedIds: string[]) => {
     setVoiceSelectedIds([]);
     setHighlightedIds(updatedIds);
     setTimeout(() => setHighlightedIds([]), 2000);
   };
-
   const handleVoiceCancel = () => { setVoiceSelectedIds([]); setVoiceSelectHint(null); };
-  const totalSentences = sheet.tasks.flatMap(t => Object.values(t.sections).flat()).length;
-  const departureDateStr = handover?.departure_date ?? "";
 
-  const handleApproveClick = () => { setAcceptGaps(false); setShowApproveModal(true); };
-  const handleApproveConfirm = () => { approveMut.mutate(acceptGaps); };
+  const toggleOpen = (id: string) => {
+    setOpenId((prev) => (prev === id ? null : id));
+  };
+  const startEdit = (id: string) => { editMut.reset(); setEditingId(id); };
+  const cancelEdit = () => { editMut.reset(); setEditingId(null); };
+
+  const goTask = (taskId: string) => {
+    document.getElementById(`task-${taskId}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const openApprove = () => { approveMut.reset(); setShowApproveModal(true); };
 
   return (
     <div className={s.page}>
-      {/* ══ 웹 헤더 ══ */}
-      <header className={`${s.webHeader} ${s.webOnly}`}>
-        <div className={s.webHeaderLeft}>
-          <h1 className={s.webHeaderTitle}>자라는 인수인계서</h1>
-          <p className={s.webHeaderSub}>
-            문장을 누르면 근거가 된 질문과 답, 녹음이 보여요. 고치거나{" "}
-            <span className={s.em}>다시</span> 묻게 할 수 있어요.
+      {/* ══ 머리: 제목 + 한 줄 설명 + 할 일 하나 ══ */}
+      <header className={s.ph}>
+        <div className={s.phText}>
+          <h1 className={s.phTitle}>인수인계서</h1>
+          <p className={s.phSub}>
+            {sheet.progress}% 채워졌어요 · 문장 {allSentences.length}개 · 문장을 누르면 원래 말씀과 녹음이 나와요
           </p>
         </div>
-        <div className={s.webHeaderRight}>
-          {isDemo && <DemoNextDay handoverId={handoverId} />}
-          <HwpxDownloadButton
-            handoverId={handoverId}
-            role="owner"
-            isDraft={!isApproved}
-          />
+        <div className={s.phAct}>
+          {isApproved ? (
+            <NvLinkButton to={successorPath} variant="line">후임자 화면 보기</NvLinkButton>
+          ) : (
+            <NvButton variant="primary" onClick={openApprove}>후임자에게 넘기기</NvButton>
+          )}
         </div>
       </header>
 
-      {/* ══ 빈 칸 배너 (웹) ══ */}
+      {/* ══ 업무로 이동 ══ */}
+      {sheet.tasks.length > 1 && (
+        <div className={s.chips} aria-label="업무로 이동">
+          {sheet.tasks.map((t, i) => (
+            <button key={t.task_id} type="button" onClick={() => goTask(t.task_id)}>
+              {i + 1}. {t.name} <span>{t.progress}%</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* ══ 안내 줄 ══ */}
       {!isApproved && totalGaps > 0 && (
-        <div className={`${s.gapBanner} ${s.webOnly}`}>
-          <span className={s.gapBannerIcon} aria-hidden><WarnIcon /></span>
-          <div className={s.gapBannerText}>
-            <p className={s.gapBannerTitle}>빈 칸 {totalGaps}곳이 남았어요</p>
-            <p className={s.gapBannerDesc}>
-              중요한 업무부터 4곳을 오늘 질문 맨 앞에 넣고 바로 물어요.
+        <div className={s.noteBar}>
+          <span>
+            <b>비어 있는 칸 {totalGaps}곳</b>이 남았어요. 오늘의 질문에 답하시면 이 문서에 바로 적혀요.
+          </span>
+          <NvButton variant="primary" size="sm" onClick={goToToday}>오늘 질문으로</NvButton>
+        </div>
+      )}
+      {isApproved && (
+        <div className={s.noteBar}>
+          <span>
+            <b>후임자에게 넘긴 문서예요.</b> 넘긴 뒤에도 고칠 수 있고, 고친 문장에는 &ldquo;넘긴 뒤 바뀜&rdquo;이 붙어요.
+          </span>
+        </div>
+      )}
+
+      {/* ══ 문서 ══ */}
+      <article className={s.doc} aria-label="인수인계서 본문">
+        <header className={s.docHead}>
+          <div>
+            {handover?.title && <p className={s.eyebrow}>{handover.title}</p>}
+            <h2 className={s.docTitle}>인수인계서</h2>
+            <p className={s.meta}>
+              {ownerName} → 후임자{handover?.departure_date ? ` · 발령 ${fmtDate(handover.departure_date)}` : ""}
             </p>
           </div>
-          <div className={s.gapBannerActions}>
-            <NvButton variant="primary" size="sm" onClick={goToToday}>빈 칸 채우러 가기</NvButton>
-            <NvButton variant="line" size="sm" onClick={handleApproveClick}>
-              이대로 넘기기
-            </NvButton>
-          </div>
-        </div>
-      )}
+          {isApproved && <NvSeal name={ownerName} animate={approveMut.isSuccess} className={s.seal} />}
+        </header>
 
-      {isApproved && (
-        <div className={`${s.gapBanner} ${s.gapBannerDone} ${s.webOnly}`}>
-          <NvLinkButton to={`/handover/${handoverId}/successor`} variant="primary" size="sm">
-            후임자 화면 열기
-          </NvLinkButton>
-          <NvButton variant="soft" size="sm" onClick={handleApproveClick} disabled>
-            승인 완료
-          </NvButton>
-        </div>
-      )}
-
-      {!isApproved && totalGaps === 0 && (
-        <div className={`${s.gapBanner} ${s.gapBannerDone} ${s.webOnly}`}>
-          <NvButton variant="primary" size="sm" onClick={handleApproveClick}>
-            후임자에게 넘기기
-          </NvButton>
-        </div>
-      )}
-
-      {/* ══ 웹 본문: 문서 + 오른쪽 진행률·빈 칸 지도·근거 ══ */}
-      <div className={`${s.webBody} ${s.webOnly}`}>
-        {/* 진행률 + 빈 칸 지도 */}
-        <nav className={s.webTaskList} aria-label="진행률과 빈 칸 지도">
-          {/* 전체 진행률 카드 */}
-          <div className={s.progressCard}>
-            <span className={s.progressMeta}>전체 · 문장 {totalSentences}개</span>
-            <p className={s.progressPct}>{sheet.progress}%</p>
-            <NvProgressBar value={sheet.progress} />
-            {departureDateStr && (
-              <span className={s.progressDate}>
-                완성일 {departureDateStr.replace(/-/g, ".")} (화)
+        {sheet.tasks.map((task, ti) => (
+          <section key={task.task_id} id={`task-${task.task_id}`} className={s.task} aria-labelledby={`task-h-${task.task_id}`}>
+            <div className={s.taskH}>
+              <h3 id={`task-h-${task.task_id}`}>{ti + 1}. {task.name}</h3>
+              <span>
+                {task.progress}% · {task.gaps.length > 0 ? `비어 있는 칸 ${task.gaps.length}` : "다 채워졌어요"}
               </span>
-            )}
-          </div>
-
-          {/* 빈 칸 지도 */}
-          <div className={s.gapMap}>
-            <p className={s.gapMapTitle}>빈 칸 지도</p>
-            <div className={s.gapMapHeader}>
-              <span />
-              {SECTIONS.map(k => (
-                <span key={k} className={s.gapMapHeaderLabel}>{SECTION_LABEL[k]}</span>
-              ))}
-            </div>
-            {sheet.tasks.map(task => (
-              <div key={task.task_id} className={s.gapMapRow}>
-                <span className={s.gapMapTaskName}>{task.name}</span>
-                {SECTIONS.map(k => {
-                  const isGap = task.gaps.includes(k);
-                  const count = task.sections[k].length;
-                  return (
-                    <div
-                      key={k}
-                      className={`${s.gapMapCell} ${
-                        isGap ? s.gapMapCellGap : count > 0 ? s.gapMapCellFilled : s.gapMapCellEmpty
-                      }`}
-                    >
-                      {isGap ? "–" : count > 0 ? count : "–"}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-            <p className={s.gapMapNote}>점선 칸을 누르면 오늘 질문 맨 앞에 넣어요.</p>
-          </div>
-        </nav>
-
-        {/* 가운데: 공식 문서 뷰 */}
-        <div className={s.webDoc}>
-          <article className={s.docPaper}>
-            {/* 문서 제목 */}
-            <div className={s.docTitleBlock}>
-              <div className={s.docTitleLeft}>
-                <h2 className={s.docTitle}>인 수 인 계 서</h2>
-                <p className={s.docSubtitle}>
-                  OO구청 건축과 · {sheet.tasks[0]?.name ?? ""}
-                  <br />
-                  전임자 {handover?.owner_name ?? "–"} · 발령 {departureDateStr ? departureDateStr.replace(/-/g, ".") : "–"}
-                </p>
-              </div>
-              <div className={s.docTitleRight}>
-                {/* 승인 현황 테이블 */}
-                <div className={s.docApprovalTable}>
-                  <div className={s.docApprovalCell}>
-                    <span className={s.docApprovalRole}>결재</span>
-                  </div>
-                  <div className={s.docApprovalCell}>
-                    <span className={s.docApprovalRole}>AI</span>
-                    <span className={s.docApprovalName}>질문만 함</span>
-                  </div>
-                  <div className={s.docApprovalCell}>
-                    <span className={s.docApprovalRole}>한도윤</span>
-                    <span className={s.docApprovalName}>전임자</span>
-                    <span className={s.docApprovalStatus}>수신자</span>
-                  </div>
-                </div>
-                {isApproved && (
-                  <NvSeal name={handover?.owner_name ?? "전임자"} animate={approveMut.isSuccess} className={s.docSeal} />
-                )}
-              </div>
             </div>
 
-            {/* 각 업무 */}
-            {sheet.tasks.map((task, ti) => (
-              <section key={task.task_id} className={s.docTask}>
-                <div className={s.docTaskHeader}>
-                  <h3 className={s.docTaskTitle}>
-                    {ti + 1}. {task.name}
-                  </h3>
-                  <span className={s.docTaskMeta}>
-                    {task.progress}% · 빈 칸 {task.gaps.length}
-                  </span>
-                </div>
-
-                {SECTIONS.map(key => {
-                  const sentences = task.sections[key];
-                  const isGap = task.gaps.includes(key);
-                  if (sentences.length === 0 && !isGap) return null;
-                  return (
-                    <div key={key} className={s.section}>
-                      <h4 className={s.docSectionTitle}>{SECTION_LABEL_FULL[key]}</h4>
-                      {isGap && sentences.length === 0 ? (
-                        <div className={s.gapCard}>
-                          <span className={s.gapCardText}><WarnIcon />아직 답이 없어요</span>
-                          <button className={s.gapCardBtn} type="button" onClick={goToToday}>다시 묻게 하기</button>
-                        </div>
-                      ) : (
-                        sentences.map(sent => (
-                          <DocSentenceRow
-                            key={sent.id}
-                            sentence={sent}
-                            editable // 승인 뒤에도 고칠 수 있다(API.md §8 "승인 뒤에도 고치기·말로 고치기")
-                            selected={selectedSentence?.id === sent.id}
-                            voiceSelected={voiceSelectedIds.includes(sent.id)}
-                            highlighted={highlightedIds.includes(sent.id)}
-                            onSelect={() => setSelectedSentence(prev =>
-                              prev?.id === sent.id ? null : sent
-                            )}
-                            onVoiceToggle={() => toggleVoiceSelect(sent, task.task_id)}
-                            onEdit={(id, text) =>
-                              api.editHandoverSentence(handoverId, id, text).then(() => {
-                                void qc.invalidateQueries({ queryKey: ["handover", handoverId, "sheet"] });
-                              })
-                            }
-                          />
-                        ))
+            {SECTIONS.map((key) => {
+              const sentences = task.sections[key];
+              return (
+                <div key={key} className={s.sec}>
+                  <h4>{SECTION_LABEL[key]}</h4>
+                  {sentences.map((sent) => (
+                    <SentenceRow
+                      key={sent.id}
+                      sentence={sent}
+                      handoverId={handoverId}
+                      ownerName={ownerName}
+                      open={openId === sent.id}
+                      editing={editingId === sent.id}
+                      saving={editMut.isPending}
+                      saveError={editingId === sent.id && editMut.isError ? handoverErrorMessage(editMut.error) : null}
+                      voiceSelected={voiceSelectedIds.includes(sent.id)}
+                      highlighted={highlightedIds.includes(sent.id)}
+                      onToggle={() => toggleOpen(sent.id)}
+                      onStartEdit={() => startEdit(sent.id)}
+                      onCancelEdit={cancelEdit}
+                      onSave={(text) => editMut.mutate({ id: sent.id, text })}
+                      onVoiceToggle={() => toggleVoiceSelect(sent, task.task_id)}
+                    />
+                  ))}
+                  {sentences.length === 0 && (
+                    <div className={s.empty}>
+                      <span>아직 비어 있어요</span>
+                      {!isApproved && (
+                        <button type="button" onClick={goToToday}>오늘 질문에서 채우기</button>
                       )}
                     </div>
-                  );
-                })}
-              </section>
-            ))}
-
-            {/* 말로 고치기 패널 (웹) */}
-            {(voiceSelectedSentences.length > 0 || voiceSelectHint) && (
-              <div className={s.voiceDock}>
-                {voiceSelectHint && (
-                  <p className={s.voiceHint}>{voiceSelectHint}</p>
-                )}
-                {voiceSelectedSentences.length > 0 && (
-                  <VoiceEditPanel
-                    handoverId={handoverId}
-                    selectedSentences={voiceSelectedSentences}
-                    onApplied={handleVoiceApplied}
-                    onCancel={handleVoiceCancel}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* 하단 승인 정보 */}
-            {!isApproved && (
-              <div className={s.docFooter}>
-                <div className={s.docFooterNotes}>
-                  {totalGaps > 0 && <p>빈 칸 {totalGaps}곳 · {sheet.approval_notes.pii_check_sentences > 0 ? `개인정보 확인 ${sheet.approval_notes.pii_check_sentences}문장` : "개인정보 확인 0문장"}</p>}
-                  {sheet.approval_notes.audio_pii_notice && <p>녹음에는 개인정보가 남아 있을 수 있어요.</p>}
+                  )}
                 </div>
-                <NvButton variant="primary" onClick={handleApproveClick}>
-                  후임자에게 넘기기
-                </NvButton>
-              </div>
-            )}
-          </article>
-        </div>
+              );
+            })}
+          </section>
+        ))}
+      </article>
 
-        {/* 오른쪽: 근거 패널 */}
-        <aside className={s.webBasisPanel} aria-label="이 문장의 근거">
-          <p className={s.webBasisHeader}>이 문장의 근거</p>
-          {selectedSentence ? (
-            <BasisDetail sentence={selectedSentence} handoverId={handoverId} />
-          ) : (
-            <p className={s.webBasisEmpty}>
-              인수인계서의 문장을 누르면 AI가 물은 것과 한도윤님이 한 말, 녹음이 여기에 나와요.
-            </p>
+      {/* ══ 말로 고치기 (시안에 없는 기능이라 문서 아래 고정 칸으로 둔다) ══ */}
+      {(voiceSelectedSentences.length > 0 || voiceSelectHint) && (
+        <div className={s.voiceDock}>
+          {voiceSelectHint && <p className={s.voiceHint} role="status">{voiceSelectHint}</p>}
+          {voiceSelectedSentences.length > 0 && (
+            <VoiceEditPanel
+              handoverId={handoverId}
+              selectedSentences={voiceSelectedSentences}
+              onApplied={handleVoiceApplied}
+              onCancel={handleVoiceCancel}
+            />
           )}
-        </aside>
-      </div>
-
-      {/* ══ 폰 헤더 ══ */}
-      <header className={`${s.header} ${s.phoneOnly}`}>
-        <div className={s.headerLeft}>
-          <h1 className={s.headerTitle}>인수인계서</h1>
-          <span className={s.headerMeta}>전체 {sheet.progress}%</span>
-        </div>
-        <span className={s.headerProgress}>{sheet.progress}%</span>
-      </header>
-
-      {/* ══ 폰 업무 탭 ══ */}
-      <div className={`${s.taskTabs} ${s.phoneOnly}`} role="tablist">
-        {sheet.tasks.map((task) => {
-          const tid = activeTaskId || sheet.tasks[0]?.task_id;
-          return (
-            <button
-              key={task.task_id}
-              role="tab"
-              aria-selected={task.task_id === tid}
-              className={s.taskTab}
-              onClick={() => setActiveTaskId(task.task_id)}
-              type="button"
-            >
-              {task.name}
-              <span className={s.taskTabPct}>{task.progress}%</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ══ 폰 문서 본문 ══ */}
-      <div className={`${s.docBody} ${s.phoneOnly}`}>
-        {activeTask && (
-          <TaskSections
-            task={activeTask}
-            handoverId={handoverId}
-            editable // 승인 뒤에도 고칠 수 있다(API.md §8 "승인 뒤에도 고치기·말로 고치기")
-            voiceSelectedIds={voiceSelectedIds}
-            highlightedIds={highlightedIds}
-            onVoiceToggle={(sent) => toggleVoiceSelect(sent, activeTask.task_id)}
-            onEdit={(id, text) =>
-              api.editHandoverSentence(handoverId, id, text).then(() => {
-                void qc.invalidateQueries({ queryKey: ["handover", handoverId, "sheet"] });
-              })
-            }
-            onAskGap={goToToday}
-          />
-        )}
-        {(voiceSelectedSentences.length > 0 || voiceSelectHint) && (
-          <div className={s.voiceDock}>
-            {voiceSelectHint && (
-              <p className={s.voiceHint}>{voiceSelectHint}</p>
-            )}
-            {voiceSelectedSentences.length > 0 && (
-              <VoiceEditPanel
-                handoverId={handoverId}
-                selectedSentences={voiceSelectedSentences}
-                onApplied={handleVoiceApplied}
-                onCancel={handleVoiceCancel}
-              />
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* ══ 폰 승인 바 ══ */}
-      {!isApproved && (
-        <div className={`${s.approveBar} ${s.phoneOnly}`}>
-          <div className={s.approveBarNotes}>
-            {totalGaps > 0 && <span className={s.approveBarNote}>빈 칸 {totalGaps}개</span>}
-            {sheet.approval_notes.raw_sentences > 0 && (
-              <span className={s.approveBarNote}>정리 안 됨 {sheet.approval_notes.raw_sentences}개</span>
-            )}
-          </div>
-          <NvButton variant="primary" onClick={handleApproveClick}>
-            후임자에게 넘기기
-          </NvButton>
         </div>
       )}
 
-      {isDemo && <div className={s.phoneOnly}><DemoNextDay handoverId={handoverId} /></div>}
+      {/* ══ 내려받기·시연 ══ */}
+      <div className={s.docFoot}>
+        <HwpxDownloadButton handoverId={handoverId} role="owner" isDraft={!isApproved} />
+        {isDemo && <DemoNextDay handoverId={handoverId} />}
+      </div>
 
-      {/* ══ 승인 모달 ══ */}
       {showApproveModal && (
         <ApproveModal
-          notes={sheet.approval_notes}
-          hasGaps={totalGaps > 0}
-          acceptGaps={acceptGaps}
-          onAcceptGapsChange={setAcceptGaps}
-          onConfirm={handleApproveConfirm}
+          sheet={sheet}
+          onConfirm={() => approveMut.mutate(totalGaps > 0)}
           onCancel={() => setShowApproveModal(false)}
           loading={approveMut.isPending}
           error={approveMut.isError ? handoverErrorMessage(approveMut.error) : null}
         />
       )}
+
+      {showDoneModal && (
+        <NvConfirmModal
+          title="후임자에게 넘겼어요"
+          cancelLabel="닫기"
+          confirmLabel="후임자 화면 보기"
+          onCancel={() => setShowDoneModal(false)}
+          onConfirm={() => { setShowDoneModal(false); void navigate(successorPath); }}
+        >
+          <div className={s.doneBody}>
+            <NvSeal name={ownerName} animate className={s.doneSeal} />
+            <p>
+              이제 후임자가 미리 읽고, 궁금한 건 바로 물어볼 수 있어요. 인수인계서에 없는 질문은 {ownerName} 님께 여쭤볼게요.
+            </p>
+          </div>
+        </NvConfirmModal>
+      )}
     </div>
   );
 }
 
-/* ── 작은 아이콘 (글자와 함께 쓴다) ─────────────────── */
-function WarnIcon() {
+/* ── 작은 아이콘 ─────────────────────────────────────── */
+function ChevIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M10 3 2.5 16.5h15L10 3z" />
-      <path d="M10 8.5v3.5M10 14.4v.1" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="m3.5 8.5 3 3 6-7" />
+    <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="m3 4.5 3 3 3-3" />
     </svg>
   );
 }
@@ -519,418 +346,273 @@ function PlayIcon() {
   );
 }
 
-function StopIcon() {
+function PauseIcon() {
   return (
     <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden>
-      <rect x="2" y="2" width="8" height="8" rx="1.5" />
+      <rect x="2.5" y="2" width="2.5" height="8" rx="0.8" />
+      <rect x="7" y="2" width="2.5" height="8" rx="0.8" />
     </svg>
   );
 }
 
-function SentenceBadges({ sentence }: { sentence: HandoverSentence }) {
-  if (!(sentence.is_new_today || sentence.edited || sentence.raw || sentence.pii_check || sentence.changed_after_approval)) {
-    return null;
-  }
-  return (
-    <div className={s.sentenceBadges}>
-      {sentence.is_new_today && <NvChip variant="pri">오늘 추가</NvChip>}
-      {sentence.edited && <NvChip variant="gray">전임자 수정</NvChip>}
-      {sentence.raw && <NvChip variant="sun">정리 안 됨 · 원래 답</NvChip>}
-      {sentence.pii_check && <NvChip variant="sun">사람 이름 든 문장</NvChip>}
-      {sentence.changed_after_approval && <NvChip variant="after">승인 후 바뀜</NvChip>}
-    </div>
-  );
-}
-
-/* ── DocSentenceRow (웹 문서 뷰) ─────────────────────── */
-function DocSentenceRow({
+/* ── 문장 한 줄 (시안 sentRow) ─────────────────────────── */
+function SentenceRow({
   sentence,
-  editable,
-  selected,
+  handoverId,
+  ownerName,
+  open,
+  editing,
+  saving,
+  saveError,
   voiceSelected,
   highlighted,
-  onSelect,
+  onToggle,
+  onStartEdit,
+  onCancelEdit,
+  onSave,
   onVoiceToggle,
-  onEdit,
 }: {
   sentence: HandoverSentence;
-  editable: boolean;
-  selected: boolean;
-  voiceSelected?: boolean;
-  highlighted?: boolean;
-  onSelect: () => void;
-  onVoiceToggle?: () => void;
-  onEdit: (id: string, text: string) => Promise<void>;
+  handoverId: string;
+  ownerName: string;
+  open: boolean;
+  editing: boolean;
+  saving: boolean;
+  saveError: string | null;
+  voiceSelected: boolean;
+  highlighted: boolean;
+  onToggle: () => void;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  onSave: (text: string) => void;
+  onVoiceToggle: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [editText, setEditText] = useState(sentence.text);
-  const [saving, setSaving] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [draft, setDraft] = useState(sentence.text);
+  const taRef = useRef<HTMLTextAreaElement>(null);
 
-  const startEdit = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setEditText(sentence.text);
-    setEditing(true);
-    setTimeout(() => textareaRef.current?.focus(), 0);
-  };
-
-  const save = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setSaving(true);
-    try {
-      await onEdit(sentence.id, editText.trim());
-      setEditing(false);
-    } finally {
-      setSaving(false);
+  useEffect(() => {
+    if (editing) {
+      setDraft(sentence.text);
+      taRef.current?.focus();
     }
-  };
+  }, [editing, sentence.text]);
 
-  const hasBasis = sentence.basis.length > 0;
+  if (editing) {
+    const taId = `ed-${sentence.id}`;
+    const submit = (e: FormEvent) => {
+      e.preventDefault();
+      const text = draft.trim();
+      if (!text || text === sentence.text) return;
+      onSave(text);
+    };
+    return (
+      <form className={s.editor} onSubmit={submit}>
+        <span className={s.qlabel}>직접 고치기 · 원래 말씀과의 연결은 그대로 둘게요</span>
+        <label className={s.vh} htmlFor={taId}>문장 고치기</label>
+        <textarea id={taId} ref={taRef} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        {saveError && <p className={s.err} role="alert">{saveError}</p>}
+        <div className={s.rowEnd}>
+          <NvButton type="button" variant="soft" size="sm" onClick={onCancelEdit}>취소</NvButton>
+          <NvButton type="submit" variant="primary" size="sm" disabled={saving || !draft.trim() || draft.trim() === sentence.text}>
+            {saving ? "저장하는 중…" : "저장할게요"}
+          </NvButton>
+        </div>
+      </form>
+    );
+  }
 
+  const evId = `ev-${sentence.id}`;
   return (
-    <div
-      className={[
-        s.docSentenceRow,
-        editing ? s.docSentenceEditing : "",
-        sentence.raw ? s.docSentenceRaw : "",
-        voiceSelected ? vs.sentenceSelected : "",
-        highlighted ? vs.sentenceHighlight : "",
-      ].filter(Boolean).join(" ")}
-      aria-selected={selected}
-      onClick={onSelect}
-      role="button"
-      tabIndex={0}
-      onKeyDown={e => e.key === "Enter" && onSelect()}
-    >
-      {editing ? (
-        <>
-          <SentenceBadges sentence={sentence} />
-          <textarea
-            ref={textareaRef}
-            className={s.docTextarea}
-            value={editText}
-            onChange={e => setEditText(e.target.value)}
-            onClick={e => e.stopPropagation()}
-          />
-          <div className={s.docEditActions}>
-            <NvButton variant="soft" size="sm" onClick={e => { e.stopPropagation(); setEditing(false); }}>취소</NvButton>
-            <NvButton
-              variant="primary"
-              size="sm"
-              onClick={e => void save(e)}
-              disabled={saving || editText.trim() === sentence.text}
-            >
-              {saving ? "저장 중…" : "저장"}
-            </NvButton>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className={s.docSentenceMain}>
-            <p className={s.docSentenceText}>{sentence.text}</p>
-            <SentenceBadges sentence={sentence} />
-          </div>
-          <div className={s.docSentenceFooter}>
-            <div className={s.docSentenceLeft}>
-              {hasBasis && (
-                <button className={s.docBasisBtn} onClick={e => { e.stopPropagation(); onSelect(); }} type="button">
-                  근거 {sentence.basis.length}개 · 듣기
-                </button>
-              )}
-            </div>
-            <div className={s.docSentenceRight}>
-              {editable && onVoiceToggle && (
-                <button
-                  className={voiceSelected ? s.docVoiceSelectedBtn : s.docVoiceBtn}
-                  onClick={e => { e.stopPropagation(); onVoiceToggle(); }}
-                  type="button"
-                  aria-pressed={voiceSelected}
-                >
-                  {voiceSelected ? <><CheckIcon />선택됨</> : "말로 고치기"}
-                </button>
-              )}
-              {editable && (
-                <button className={s.docEditBtn} onClick={startEdit} type="button">직접 고치기</button>
-              )}
-            </div>
-          </div>
-        </>
+    <div className={cx(s.sentWrap, open && s.open, voiceSelected && s.voiceOn, highlighted && vs.sentenceHighlight)}>
+      <button
+        type="button"
+        className={cx(s.sent, sentence.raw && s.raw)}
+        aria-expanded={open}
+        aria-controls={open ? evId : undefined}
+        onClick={onToggle}
+      >
+        <span className={s.t}>{sentence.text}</span>
+        <span className={s.tags}>
+          {sentence.is_new_today && <NvChip variant="sun">오늘 적었어요</NvChip>}
+          {sentence.edited && <NvChip variant="gray">직접 고치셨어요</NvChip>}
+          {sentence.raw && <NvChip variant="gray">말씀 그대로</NvChip>}
+          {sentence.pii_check && <NvChip variant="gray">이름이 들어 있어요</NvChip>}
+          {sentence.changed_after_approval && <NvChip variant="after">넘긴 뒤 바뀜</NvChip>}
+          {voiceSelected && <NvChip variant="pri">말로 고칠 문장</NvChip>}
+          <span className={s.evIc}>원래 말씀 <ChevIcon /></span>
+        </span>
+      </button>
+      {open && (
+        <Evidence
+          id={evId}
+          sentence={sentence}
+          handoverId={handoverId}
+          ownerName={ownerName}
+          voiceSelected={voiceSelected}
+          onStartEdit={onStartEdit}
+          onVoiceToggle={onVoiceToggle}
+        />
       )}
     </div>
   );
 }
 
-/* ── TaskSections (폰) ───────────────────────────────── */
-function TaskSections({
-  task,
-  handoverId,
-  editable,
-  voiceSelectedIds,
-  highlightedIds,
-  onVoiceToggle,
-  onEdit,
-  onAskGap,
-}: {
-  task: HandoverSheetTask;
-  handoverId: string;
-  editable: boolean;
-  voiceSelectedIds?: string[];
-  highlightedIds?: string[];
-  onVoiceToggle?: (sent: HandoverSentence) => void;
-  onEdit: (id: string, text: string) => Promise<void>;
-  onAskGap?: () => void;
-}) {
-  return (
-    <>
-      {SECTIONS.map((key) => {
-        const sentences = task.sections[key];
-        const isGap = task.gaps.includes(key);
-        return (
-          <section key={key} className={s.section}>
-            <div className={s.sectionHead}>
-              <h3 className={s.sectionTitle}>{SECTION_LABEL_FULL[key]}</h3>
-            </div>
-            {isGap && sentences.length === 0 ? (
-              <div className={s.gapCard}>
-                <span className={s.gapCardText}><WarnIcon />아직 답이 없어요</span>
-                <button className={s.gapCardBtn} type="button" onClick={onAskGap}>물어봐 줘</button>
-              </div>
-            ) : (
-              sentences.map((sent) => (
-                <PhoneSentenceCard
-                  key={sent.id}
-                  sentence={sent}
-                  handoverId={handoverId}
-                  editable={editable}
-                  voiceSelected={voiceSelectedIds?.includes(sent.id)}
-                  highlighted={highlightedIds?.includes(sent.id)}
-                  onVoiceToggle={onVoiceToggle ? () => onVoiceToggle(sent) : undefined}
-                  onEdit={onEdit}
-                />
-              ))
-            )}
-          </section>
-        );
-      })}
-    </>
-  );
-}
-
-/* ── PhoneSentenceCard ───────────────────────────────── */
-function PhoneSentenceCard({
+/* ── 펼친 근거 (시안 evidence) ─────────────────────────── */
+function Evidence({
+  id,
   sentence,
   handoverId,
-  editable,
+  ownerName,
   voiceSelected,
-  highlighted,
+  onStartEdit,
   onVoiceToggle,
-  onEdit,
 }: {
+  id: string;
   sentence: HandoverSentence;
   handoverId: string;
-  editable: boolean;
-  voiceSelected?: boolean;
-  highlighted?: boolean;
-  onVoiceToggle?: () => void;
-  onEdit: (id: string, text: string) => Promise<void>;
+  ownerName: string;
+  voiceSelected: boolean;
+  onStartEdit: () => void;
+  onVoiceToggle: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [editText, setEditText] = useState(sentence.text);
-  const [saving, setSaving] = useState(false);
-  const [basisOpen, setBasisOpen] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  const save = async () => {
-    setSaving(true);
-    try { await onEdit(sentence.id, editText.trim()); setEditing(false); }
-    finally { setSaving(false); }
-  };
+  const note = sentence.edited
+    ? `${ownerName} 님이 직접 고친 문장이에요. 원래 말씀과의 연결은 그대로 남겨 뒀어요.`
+    : sentence.raw
+      ? "정리하지 않고 말씀하신 그대로 적어 뒀어요."
+      : "이 말씀에서만 옮겨 적었어요. 말씀에 없는 숫자나 부서 이름은 넣지 않아요.";
 
   return (
-    <div className={[
-      s.sentenceCard,
-      editing ? s.sentenceCardEditing : "",
-      basisOpen ? s.sentenceCardOpen : "",
-      sentence.raw ? s.sentenceCardRaw : "",
-      voiceSelected ? vs.sentenceSelected : "",
-      highlighted ? vs.sentenceHighlight : "",
-    ].filter(Boolean).join(" ")}>
-      <div className={s.sentenceMain}>
-        <SentenceBadges sentence={sentence} />
-        {editing ? (
-          <textarea
-            ref={textareaRef}
-            className={s.sentenceTextarea}
-            value={editText}
-            onChange={e => setEditText(e.target.value)}
-          />
-        ) : (
-          <p className={s.sentenceText}>{sentence.text}</p>
-        )}
-        {editing ? (
-          <div className={s.sentenceEditActions}>
-            <NvButton variant="soft" size="sm" onClick={() => setEditing(false)}>취소</NvButton>
-            <NvButton
-              variant="primary"
-              size="sm"
-              onClick={() => void save()}
-              disabled={saving || editText.trim() === sentence.text}
-            >
-              {saving ? "저장 중…" : "저장"}
-            </NvButton>
-          </div>
-        ) : (
-          <div className={s.sentenceActions}>
-            {sentence.basis.length > 0 && (
-              <button className={s.basisBtn} onClick={() => setBasisOpen(v => !v)} type="button" aria-expanded={basisOpen}>
-                근거 {sentence.basis.length}개 · 듣기
-              </button>
-            )}
-            {editable && onVoiceToggle && (
-              <button
-                className={voiceSelected ? s.editBtnOn : s.editBtn}
-                onClick={onVoiceToggle}
-                type="button"
-                aria-pressed={voiceSelected}
-              >
-                {voiceSelected ? <><CheckIcon />선택됨</> : "말로 고치기"}
-              </button>
-            )}
-            {editable && (
-              <button className={s.editBtn} onClick={() => { setEditText(sentence.text); setEditing(true); }} type="button">
-                직접 고치기
-              </button>
-            )}
-          </div>
-        )}
-        {basisOpen && (
-          <div className={s.basisPanel}>
-            {sentence.basis.map((b, i) => (
-              <BasisItem
-                key={b.answer_id + i}
-                quote={b.quote}
-                startMs={b.start_ms}
-                audioUrl={b.start_ms !== null ? `/api/handovers/${handoverId}/answers/${b.answer_id}/audio` : null}
-              />
-            ))}
-          </div>
-        )}
+    <div className={s.ev} id={id}>
+      {sentence.basis.map((b, i) => (
+        <BasisBlock
+          key={`${b.answer_id}-${i}`}
+          basis={b}
+          handoverId={handoverId}
+          who={`${ownerName} 님이 하신 말씀${i === 0 && sentence.added_on ? ` · ${fmtDate(sentence.added_on)}` : ""}`}
+        />
+      ))}
+      {sentence.original_text && <p className={s.orig}>처음 적은 문장: {sentence.original_text}</p>}
+      <p className={s.note}>{note}</p>
+      <div className={s.row}>
+        <NvButton variant="line" size="sm" onClick={onStartEdit}>직접 고칠게요</NvButton>
+        <NvButton variant="line" size="sm" onClick={onVoiceToggle} aria-pressed={voiceSelected}>
+          {voiceSelected ? "말로 고치기에서 뺄게요" : "말로 고칠게요"}
+        </NvButton>
       </div>
     </div>
   );
 }
 
-/* ── BasisDetail (웹 사이드바) ───────────────────────── */
-function BasisDetail({ sentence, handoverId }: { sentence: HandoverSentence; handoverId: string }) {
+/* ── 근거 하나: 하신 말씀 + 녹음 ───────────────────────── */
+function BasisBlock({ basis, handoverId, who }: { basis: HandoverBasis; handoverId: string; who: string }) {
+  const api = useApi();
+  const hasAudio = basis.start_ms !== null;
+  const audioUrl = hasAudio
+    ? api.handoverMediaUrl(handoverId, `/api/handovers/${handoverId}/answers/${basis.answer_id}/audio`, "owner")
+    : null;
   return (
     <>
-      <p className={s.webBasisSentence}>{sentence.text}</p>
-      {sentence.basis.map((b, i) => (
-        <BasisItem
-          key={b.answer_id + i}
-          quote={b.quote}
-          startMs={b.start_ms}
-          audioUrl={b.start_ms !== null ? `/api/handovers/${handoverId}/answers/${b.answer_id}/audio` : null}
-        />
-      ))}
+      <div className={s.evRow}>
+        <span className={s.who}>{who}</span>
+        <p><mark className={s.hlMe}>{basis.quote}</mark></p>
+      </div>
+      {audioUrl ? (
+        <Player url={audioUrl} startMs={basis.start_ms} endMs={basis.end_ms} />
+      ) : (
+        <p className={s.note}>타자로 쓰신 답이라 녹음은 없어요.</p>
+      )}
     </>
   );
 }
 
-/* ── BasisItem ───────────────────────────────────────── */
-function BasisItem({ quote, startMs, audioUrl }: { quote: string; startMs: number | null; audioUrl: string | null }) {
-  const [playing, setPlaying] = useState(false);
+/* ── 녹음 플레이어: 그 말씀 구간만 들려준다 ─────────────── */
+function Player({ url, startMs, endMs }: { url: string; startMs: number | null; endMs: number | null }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const start = (startMs ?? 0) / 1000;
+  const end = endMs !== null && endMs > (startMs ?? 0) ? endMs / 1000 : null;
+  const dur = end !== null ? end - start : null;
+
+  useEffect(() => () => { audioRef.current?.pause(); }, []);
 
   const toggle = () => {
-    if (!audioUrl) return;
     if (!audioRef.current) {
-      audioRef.current = new Audio(audioUrl);
-      audioRef.current.onended = () => setPlaying(false);
+      const a = new Audio(url);
+      a.ontimeupdate = () => {
+        setElapsed(a.currentTime - start);
+        if (end !== null && a.currentTime >= end) { a.pause(); setPlaying(false); }
+      };
+      a.onended = () => setPlaying(false);
+      a.onerror = () => { setFailed(true); setPlaying(false); };
+      audioRef.current = a;
     }
-    if (playing) { audioRef.current.pause(); audioRef.current.currentTime = 0; setPlaying(false); }
-    else { void audioRef.current.play(); setPlaying(true); }
+    const a = audioRef.current;
+    if (playing) { a.pause(); setPlaying(false); return; }
+    if (end !== null && (a.currentTime >= end || a.currentTime < start)) a.currentTime = start;
+    else if (a.currentTime < start) a.currentTime = start;
+    setFailed(false);
+    a.play().then(() => setPlaying(true), () => { setFailed(true); setPlaying(false); });
   };
 
-  const fmt = (ms: number) => { const sec = Math.floor(ms / 1000); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; };
-
+  const pct = dur ? Math.min(100, Math.max(0, (elapsed / dur) * 100)) : 0;
   return (
-    <div className={s.basisItem}>
-      <p className={s.basisQuote}><mark className={s.basisMark}>"{quote}"</mark></p>
-      <div className={s.audioRow}>
-        <button className={s.audioPlayBtn} onClick={toggle} disabled={!audioUrl} type="button" aria-label={playing ? "녹음 멈추기" : "녹음 듣기"}>
-          {playing ? <StopIcon /> : <PlayIcon />}
-        </button>
-        <div className={s.audioInfo}>
-          <span className={s.audioText}>{audioUrl ? (playing ? "재생 중…" : "원래 답 듣기") : "타자로 쓴 답이에요"}</span>
-          {startMs !== null && <span className={s.audioDate}>{fmt(startMs)}</span>}
-        </div>
+    <div className={s.player}>
+      <button type="button" className={s.play} onClick={toggle} aria-label={playing ? "녹음 멈추기" : "녹음 듣기"}>
+        {playing ? <PauseIcon /> : <PlayIcon />}
+      </button>
+      <div className={s.trk}>
+        <div className={s.rail}><i style={{ width: `${pct}%` }} /></div>
+        <small>
+          {failed ? "녹음을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요." : `녹음 ${fmtTime(elapsed)}${dur ? ` / ${fmtTime(dur)}` : ""}`}
+        </small>
       </div>
     </div>
   );
 }
 
-/* ── ApproveModal ────────────────────────────────────── */
+/* ── 넘기기 확인 창 (시안 확인 창) ──────────────────────── */
 function ApproveModal({
-  notes, hasGaps, acceptGaps, onAcceptGapsChange,
-  onConfirm, onCancel, loading, error,
+  sheet, onConfirm, onCancel, loading, error,
 }: {
-  notes: HandoverSheet["approval_notes"];
-  hasGaps: boolean; acceptGaps: boolean;
-  onAcceptGapsChange: (v: boolean) => void;
+  sheet: HandoverSheet;
   onConfirm: () => void; onCancel: () => void;
   loading: boolean; error: string | null;
 }) {
+  const notes = sheet.approval_notes;
+  const gapCount = sheet.tasks.reduce((n, t) => n + t.gaps.length, 0);
+  const gapLines = sheet.tasks
+    .filter((t) => t.gaps.length > 0)
+    .map((t) => `${t.name} · ${t.gaps.map((k) => SECTION_LABEL[k]).join(", ")}`);
   return (
     <NvConfirmModal
       title="후임자에게 넘길까요?"
-      cancelLabel="돌아가서 채우기"
-      confirmLabel={loading ? "처리 중…" : "승인하고 넘기기"}
+      cancelLabel="조금 더 채울게요"
+      confirmLabel={loading ? "넘기는 중…" : "넘길게요"}
       onConfirm={onConfirm}
       onCancel={onCancel}
-      confirmDisabled={loading || (hasGaps && !acceptGaps)}
+      confirmDisabled={loading}
     >
-      <div className={s.modalContent}>
-        <p className={s.modalSub}>넘기면 후임자가 바로 읽고 물어볼 수 있어요. 넘긴 뒤에도 고칠 수 있고, 고친 문장에는 "승인 후 바뀜"이 붙어요.</p>
-        <div className={s.modalItems}>
-          {hasGaps && (
-            <div className={`${s.modalItem} ${s.modalItemWarn}`}>
-              <span className={s.modalItemCount}>{notes.gaps}</span>
-              <div className={s.modalItemBody}>
-                <span className={`${s.modalItemLabel} ${s.modalItemLabelWarn}`}>빈 칸이 남았어요</span>
-                <span className={s.modalItemDesc}>답이 없는 항목이 있어요. 돌아가서 채울 수 있어요.</span>
-              </div>
-            </div>
-          )}
-          {notes.raw_sentences > 0 && (
-            <div className={`${s.modalItem} ${s.modalItemWarn}`}>
-              <span className={s.modalItemCount}>{notes.raw_sentences}</span>
-              <div className={s.modalItemBody}>
-                <span className={`${s.modalItemLabel} ${s.modalItemLabelWarn}`}>정리 안 된 문장</span>
-                <span className={s.modalItemDesc}>원래 답을 그대로 넣었어요. 직접 고쳐 주세요.</span>
-              </div>
-            </div>
-          )}
-          {notes.pii_check_sentences > 0 && (
-            <div className={s.modalItem}>
-              <span className={`${s.modalItemCount} ${s.modalItemCountNeutral}`}>{notes.pii_check_sentences}</span>
-              <div className={s.modalItemBody}>
-                <span className={s.modalItemLabel}>사람 이름이 든 문장</span>
-                <span className={s.modalItemDesc}>후임자에게 보여도 되는지 확인해 주세요.</span>
-              </div>
-            </div>
-          )}
-        </div>
-        {notes.audio_pii_notice && (
-          <p className={s.modalNotice}>녹음은 가리지 못해요. 녹음에 개인정보가 있었다면 그 답을 지워 주세요.</p>
+      <div className={s.modalBody}>
+        <p>
+          {gapCount > 0
+            ? `아직 비어 있는 칸이 ${gapCount}곳 있어요. 넘긴 뒤에도 계속 채울 수 있고, 채우시면 후임자에게 바로 보여요.`
+            : "모든 칸이 채워졌어요. 정말 고생 많으셨어요."}
+        </p>
+        {gapLines.length > 0 && (
+          <ul aria-label="비어 있는 칸">
+            {gapLines.map((g) => <li key={g}>{g}</li>)}
+          </ul>
         )}
-        {hasGaps && (
-          <label className={s.modalCheckRow}>
-            <input type="checkbox" checked={acceptGaps} onChange={e => onAcceptGapsChange(e.target.checked)} />
-            빈 칸이 있는 채로 넘길게요
-          </label>
+        {notes.raw_sentences > 0 && (
+          <p className={s.sub}>말씀 그대로 적어 둔 문장이 {notes.raw_sentences}개 있어요. 넘기기 전에 직접 고치셔도 돼요.</p>
         )}
-        {error && <p className={s.modalError}>{error}</p>}
+        {notes.pii_check_sentences > 0 && (
+          <p className={s.sub}>사람 이름이 든 문장이 {notes.pii_check_sentences}개 있어요. 후임자에게 보여도 되는지 확인해 주세요.</p>
+        )}
+        {notes.audio_pii_notice && <p className={s.sub}>녹음에는 이름이나 연락처가 남아 있을 수 있어요.</p>}
+        {error && <p className={s.err} role="alert">{error}</p>}
       </div>
     </NvConfirmModal>
   );

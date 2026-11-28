@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -69,18 +69,95 @@ describe("인수인계서 화면", () => {
     expect(screen.queryByText("승인 전이라 초안으로 내려받아요")).not.toBeInTheDocument();
   });
 
-  it("승인 뒤에도 문장마다 직접 고치기·말로 고치기 버튼이 있다", async () => {
+  it("문장을 누르면 그 아래에 원래 말씀·녹음·고치기 버튼이 펼쳐진다", async () => {
+    renderPage({
+      getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: null })),
+      getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+      handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+      handoverMediaUrl: vi.fn((_id: string, path: string) => `${path}?token=own-tok`),
+    });
+
+    const s1 = FAKE_SHEET.tasks[0]!.sections.exceptions[0]!;
+    const row = await screen.findByRole("button", { name: new RegExp(s1.text.slice(0, 10)) });
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    // 펼치기 전에는 고치기 버튼이 보이지 않는다(시안: 근거 안에 있다).
+    expect(screen.queryByRole("button", { name: "직접 고칠게요" })).not.toBeInTheDocument();
+
+    fireEvent.click(row);
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(s1.basis[0]!.quote)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "녹음 듣기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "직접 고칠게요" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "말로 고칠게요" })).toBeInTheDocument();
+  });
+
+  it("승인 뒤에도 펼친 근거에서 [직접 고칠게요]로 그 자리에서 고쳐 저장한다", async () => {
+    const editHandoverSentence = vi.fn(async () => null);
     renderPage({
       getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: "2026-11-29T10:00:00Z" })),
       getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
       handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+      handoverMediaUrl: vi.fn((_id: string, path: string) => path),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      editHandoverSentence: editHandoverSentence as any,
     });
 
-    expect((await screen.findAllByRole("button", { name: "직접 고치기" })).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "말로 고치기" }).length).toBeGreaterThan(0);
+    const s1 = FAKE_SHEET.tasks[0]!.sections.exceptions[0]!;
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(s1.text.slice(0, 10)) }));
+    fireEvent.click(screen.getByRole("button", { name: "직접 고칠게요" }));
+
+    expect(screen.getByText("직접 고치기 · 원래 말씀과의 연결은 그대로 둘게요")).toBeInTheDocument();
+    const box = screen.getByRole("textbox", { name: "문장 고치기" });
+    expect(box).toHaveValue(s1.text);
+    const save = screen.getByRole("button", { name: "저장할게요" });
+    expect(save).toBeDisabled(); // 바꾼 게 없으면 저장하지 않는다
+
+    fireEvent.change(box, { target: { value: "도로를 점용한 위반건축물 민원은 건설과로 넘긴다." } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(editHandoverSentence).toHaveBeenCalledWith("h1", s1.id, "도로를 점용한 위반건축물 민원은 건설과로 넘긴다."),
+    );
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "문장 고치기" })).not.toBeInTheDocument());
   });
 
-  it("빈 칸이 있으면 확인을 체크해야 승인되고, 승인하면 빈 칸 수락 값과 함께 보낸다", async () => {
+  it("펼친 근거의 [말로 고칠게요]로 문장을 고르면 말로 고치기 칸이 열린다", async () => {
+    renderPage({
+      getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: "2026-11-29T10:00:00Z" })),
+      getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+      handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+      handoverMediaUrl: vi.fn((_id: string, path: string) => path),
+    });
+
+    const s1 = FAKE_SHEET.tasks[0]!.sections.exceptions[0]!;
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(s1.text.slice(0, 10)) }));
+    const pick = screen.getByRole("button", { name: "말로 고칠게요" });
+    expect(pick).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pick);
+    expect(screen.getByRole("button", { name: "말로 고치기에서 뺄게요" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("말로 고칠 문장")).toBeInTheDocument();
+  });
+
+  it("문장 표시 칩: 오늘 적었어요·직접 고치셨어요·말씀 그대로·넘긴 뒤 바뀜", async () => {
+    const base = makeSheet({ approved_at: "2026-11-29T10:00:00Z" });
+    const t1 = base.tasks[0]!;
+    const changed = { ...t1.sections.exceptions[1]!, is_new_today: false, changed_after_approval: true };
+    const sheet: HandoverSheet = {
+      ...base,
+      tasks: [{ ...t1, sections: { ...t1.sections, exceptions: [t1.sections.exceptions[0]!, changed] } }, ...base.tasks.slice(1)],
+    };
+    renderPage({
+      getHandoverSheet: vi.fn(async () => sheet),
+      getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+      handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+    });
+
+    expect((await screen.findAllByText("오늘 적었어요")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("직접 고치셨어요").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("말씀 그대로").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("넘긴 뒤 바뀜").length).toBe(1);
+  });
+
+  it("빈 칸이 있으면 확인 창에 빈 칸 목록을 보여 주고, [넘길게요]는 빈 칸 수락 값과 함께 보낸 뒤 후임자 화면으로 안내한다", async () => {
     const approveHandover = vi.fn(async () => undefined);
     renderPage({
       getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: null })),
@@ -90,15 +167,43 @@ describe("인수인계서 화면", () => {
       approveHandover: approveHandover as any,
     });
 
-    const [openBtn] = await screen.findAllByRole("button", { name: "후임자에게 넘기기" });
-    fireEvent.click(openBtn!);
-    expect(screen.getByRole("dialog", { name: "후임자에게 넘길까요?" })).toBeInTheDocument();
-    const confirm = screen.getByRole("button", { name: "승인하고 넘기기" });
-    expect(confirm).toBeDisabled();
+    fireEvent.click(await screen.findByRole("button", { name: "후임자에게 넘기기" }));
+    const dialog = screen.getByRole("dialog", { name: "후임자에게 넘길까요?" });
+    const gapList = within(dialog).getByRole("list", { name: "비어 있는 칸" });
+    const t1 = FAKE_SHEET.tasks[0]!;
+    expect(within(gapList).getByText(new RegExp(`^${t1.name} · 절차 요약`))).toBeInTheDocument();
+    expect(within(dialog).getByText(/녹음에는 이름이나 연락처가 남아 있을 수 있어요/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "빈 칸이 있는 채로 넘길게요" }));
-    expect(confirm).toBeEnabled();
-    fireEvent.click(confirm);
+    fireEvent.click(within(dialog).getByRole("button", { name: "넘길게요" }));
     await waitFor(() => expect(approveHandover).toHaveBeenCalledWith("h1", true));
+    expect(await screen.findByRole("dialog", { name: "후임자에게 넘겼어요" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "후임자 화면 보기" })).toBeInTheDocument();
+  });
+
+  it("[조금 더 채울게요]를 누르면 승인하지 않고 창을 닫는다", async () => {
+    const approveHandover = vi.fn(async () => undefined);
+    renderPage({
+      getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: null })),
+      getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+      handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      approveHandover: approveHandover as any,
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: "후임자에게 넘기기" }));
+    fireEvent.click(screen.getByRole("button", { name: "조금 더 채울게요" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(approveHandover).not.toHaveBeenCalled();
+  });
+
+  it("승인 뒤에는 넘기기 대신 후임자 화면 링크를 보여 준다", async () => {
+    renderPage({
+      getHandoverSheet: vi.fn(async () => makeSheet({ approved_at: "2026-11-29T10:00:00Z" })),
+      getHandover: vi.fn(async () => { throw new ApiError(404, "NOT_FOUND", "없음"); }),
+      handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=own-tok"),
+    });
+
+    expect(await screen.findByRole("link", { name: "후임자 화면 보기" })).toHaveAttribute("href", "/handover/h1/successor");
+    expect(screen.queryByRole("button", { name: "후임자에게 넘기기" })).not.toBeInTheDocument();
   });
 });
