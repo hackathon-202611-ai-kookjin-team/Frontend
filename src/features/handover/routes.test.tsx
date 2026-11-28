@@ -3,9 +3,9 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ServicesProvider } from "@/services/ServicesContext";
 import { clearHandoverTokenMemory, loadHandoverToken } from "@/services/api/handoverToken";
-import { HandoverSheetRoute, HandoverSuccessorRoute, HandoverTodayRoute } from "./routes";
 import type { ExplainApi } from "@/services/api/ExplainApi";
 import { vi } from "vitest";
+import { HandoverSheetRoute, HandoverSuccessorRoute, HandoverTodayRoute } from "./routes";
 
 function Where() {
   const l = useLocation();
@@ -17,6 +17,9 @@ function makeServices() {
     getHandover: vi.fn().mockResolvedValue({ id: "h1", progress: 0, tasks: [], plan: { questions_per_day: 4, total_questions: 10, answered: 0 } }),
     getHandoverToday: vi.fn().mockResolvedValue({ today: "2026-11-28", day_index: 1, estimated_minutes: 8, done: 0, total: 0, questions: [] }),
     handoverMediaUrl: vi.fn().mockReturnValue(""),
+    getSuccessorSheet: vi.fn().mockResolvedValue(null),
+    askSuccessor: vi.fn(),
+    getSuccessorAsked: vi.fn().mockResolvedValue([]),
   } as unknown as ExplainApi;
   return { api, createTranscriber: () => ({ supported: false, start: vi.fn(), stop: vi.fn() }), questionSpeaker: undefined };
 }
