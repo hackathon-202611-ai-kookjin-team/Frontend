@@ -11,6 +11,7 @@ import type {
 } from "@/domain/types";
 import { DemoNextDay } from "../DemoNextDay";
 import { OwnerNav } from "../OwnerNav";
+import { HwpxDownloadButton } from "../HwpxDownloadButton";
 import s from "./sheet.module.css";
 
 const SECTION_LABEL: Record<HandoverSectionKey, string> = {
@@ -124,6 +125,11 @@ export function SheetPage({ handoverId }: Props) {
         </div>
         <div className={s.webHeaderRight}>
           {isDemo && <DemoNextDay handoverId={handoverId} />}
+          <HwpxDownloadButton
+            handoverId={handoverId}
+            role="owner"
+            isDraft={!isApproved}
+          />
         </div>
       </header>
 
