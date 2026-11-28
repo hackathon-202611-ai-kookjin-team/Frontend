@@ -346,7 +346,17 @@ describe("오늘의 질문 화면", () => {
     expect(screen.getByRole("button", { name: "말로 답하기" })).toBeInTheDocument();
   });
 
-  it("오늘 몫을 끝내면 하나 더 답할게요로 다음 질문을 당겨 펼친다", async () => {
+  it("오늘 몫을 끝내도 백엔드에 없는 더 하기 버튼은 보이지 않는다", async () => {
+    renderPage(makeApi({
+      getHandoverToday: vi.fn().mockResolvedValue(makeToday({ done: 1, total: 1, questions: [makeQuestion({ status: "answered" })] })),
+    }));
+    expect(await screen.findByText(/오늘은 여기까지예요/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "인수인계서 보기" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "하나 더 답할게요" })).not.toBeInTheDocument();
+  });
+
+  // 백엔드에 pull 경로가 생기면 되살린다(TodayPage의 CAN_PULL_MORE)
+  it.skip("오늘 몫을 끝내면 하나 더 답할게요로 다음 질문을 당겨 펼친다", async () => {
     const user = userEvent.setup();
     const doneToday = makeToday({ done: 1, total: 1, questions: [makeQuestion({ status: "answered" })] });
     const pulled = makeToday({
@@ -368,7 +378,8 @@ describe("오늘의 질문 화면", () => {
     expect(screen.getByRole("button", { name: "말로 답하기" })).toBeInTheDocument();
   });
 
-  it("더 당겨 올 질문이 없으면(409 NOTHING_TO_PULL) 그 문구를 보여 준다", async () => {
+  // 백엔드에 pull 경로가 생기면 되살린다(TodayPage의 CAN_PULL_MORE)
+  it.skip("더 당겨 올 질문이 없으면(409 NOTHING_TO_PULL) 그 문구를 보여 준다", async () => {
     const user = userEvent.setup();
     const pull = vi.fn().mockRejectedValue(new ApiError(409, "NOTHING_TO_PULL", "nothing"));
     renderPage(makeApi({
