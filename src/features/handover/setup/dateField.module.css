@@ -10,7 +10,7 @@
 .trigger:hover, .trigger.on, .trigger:focus-visible { outline: none; border-color: var(--pri); }
 .trigger.empty span { color: var(--ink-3); font-weight: 500; }
 .pop {
-  position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: 300px; max-width: calc(100vw - 32px);
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; box-sizing: border-box; width: 320px; min-width: 320px; max-width: none;
   background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px;
   box-shadow: var(--shadow); display: grid; gap: 8px;
 }
@@ -18,7 +18,7 @@
 .head b { font-size: 16px; letter-spacing: -0.02em; }
 .nav { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; color: var(--ink-2); }
 .nav:hover:not(:disabled) { background: var(--surface-2); color: var(--pri-ink); }
-.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .week { text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-3); padding: 4px 0; }
 .day {
   aspect-ratio: 1; border-radius: 10px; font-size: 14px; font-weight: 500;
