@@ -302,7 +302,7 @@ export function SheetPage({ handoverId }: Props) {
       {showApproveModal && (
         <ApproveModal
           sheet={sheet}
-          onConfirm={() => approveMut.mutate(totalGaps > 0)}
+          onConfirm={(acceptGaps) => approveMut.mutate(acceptGaps)}
           onCancel={() => setShowApproveModal(false)}
           loading={approveMut.isPending}
           error={approveMut.isError ? handoverErrorMessage(approveMut.error) : null}
@@ -577,11 +577,13 @@ function ApproveModal({
   sheet, onConfirm, onCancel, loading, error,
 }: {
   sheet: HandoverSheet;
-  onConfirm: () => void; onCancel: () => void;
+  onConfirm: (acceptGaps: boolean) => void; onCancel: () => void;
   loading: boolean; error: string | null;
 }) {
   const notes = sheet.approval_notes;
   const gapCount = sheet.tasks.reduce((n, t) => n + t.gaps.length, 0);
+  // 원칙 4: 빈 칸이 남았으면 전임자가 직접 확인해야 넘길 수 있다(API `accept_gaps`).
+  const [acceptGaps, setAcceptGaps] = useState(false);
   const gapLines = sheet.tasks
     .filter((t) => t.gaps.length > 0)
     .map((t) => `${t.name} · ${t.gaps.map((k) => SECTION_LABEL[k]).join(", ")}`);
@@ -590,9 +592,9 @@ function ApproveModal({
       title="후임자에게 넘길까요?"
       cancelLabel="조금 더 채울게요"
       confirmLabel={loading ? "넘기는 중…" : "넘길게요"}
-      onConfirm={onConfirm}
+      onConfirm={() => onConfirm(gapCount > 0 && acceptGaps)}
       onCancel={onCancel}
-      confirmDisabled={loading}
+      confirmDisabled={loading || (gapCount > 0 && !acceptGaps)}
     >
       <div className={s.modalBody}>
         <p>
@@ -612,6 +614,12 @@ function ApproveModal({
           <p className={s.sub}>사람 이름이 든 문장이 {notes.pii_check_sentences}개 있어요. 후임자에게 보여도 되는지 확인해 주세요.</p>
         )}
         {notes.audio_pii_notice && <p className={s.sub}>녹음에는 이름이나 연락처가 남아 있을 수 있어요.</p>}
+        {gapCount > 0 && (
+          <label className={s.modalCheck}>
+            <input type="checkbox" checked={acceptGaps} onChange={(e) => setAcceptGaps(e.target.checked)} />
+            빈 칸이 있는 채로 넘길게요
+          </label>
+        )}
         {error && <p className={s.err} role="alert">{error}</p>}
       </div>
     </NvConfirmModal>

@@ -302,6 +302,13 @@
 
 /* ── 확인 창 본문 (시안 .modal) ──────────────────────── */
 .modalBody { display: grid; gap: 10px; }
+.modalCheck {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-radius: 12px;
+  background: var(--nv-surface-2); color: var(--nv-ink);
+  font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.modalCheck input { width: 18px; height: 18px; accent-color: var(--nv-pri); flex: none; }
 .modalBody p { margin: 0; color: var(--nv-ink-2); font-size: 15px; }
 .modalBody .sub { font-size: 13px; color: var(--nv-ink-3); }
 .modalBody ul {

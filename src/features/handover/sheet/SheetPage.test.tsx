@@ -174,7 +174,13 @@ describe("인수인계서 화면", () => {
     expect(within(gapList).getByText(new RegExp(`^${t1.name} · 절차 요약`))).toBeInTheDocument();
     expect(within(dialog).getByText(/녹음에는 이름이나 연락처가 남아 있을 수 있어요/)).toBeInTheDocument();
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "넘길게요" }));
+    // 원칙 4: 빈 칸을 직접 확인해야 넘길 수 있다
+    const confirmBtn = within(dialog).getByRole("button", { name: "넘길게요" });
+    expect(confirmBtn).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "빈 칸이 있는 채로 넘길게요" }));
+    expect(confirmBtn).toBeEnabled();
+
+    fireEvent.click(confirmBtn);
     await waitFor(() => expect(approveHandover).toHaveBeenCalledWith("h1", true));
     expect(await screen.findByRole("dialog", { name: "후임자에게 넘겼어요" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "후임자 화면 보기" })).toBeInTheDocument();
