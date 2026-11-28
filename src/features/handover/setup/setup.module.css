@@ -108,6 +108,14 @@
 }
 .stepTabNameActive { color: var(--nv-ink); }
 .stepTabNameDone { color: var(--nv-ink-2); }
+.stepTabClickable {
+  cursor: pointer;
+  transition: background 150ms, border-color 150ms;
+}
+.stepTabClickable:hover {
+  background: var(--nv-surface-2);
+  border-color: var(--nv-pri-ink);
+}
 
 /* ── 콘텐츠 카드 ── */
 .card {
@@ -348,24 +356,57 @@
 .removeBtn:hover { background: var(--nv-surface-2); color: var(--nv-seal); }
 
 /* ── 업무 목록 ── */
-.taskList { list-style: none; display: grid; gap: 8px; }
+.taskList { list-style: none; display: grid; gap: 6px; }
 .taskItem {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 10px 10px 12px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 10px 12px 8px;
   border-radius: 14px;
   border: 1px solid var(--nv-line);
   background: var(--nv-surface);
 }
+.taskDrag {
+  color: var(--nv-ink-3);
+  font-size: 16px;
+  cursor: grab;
+  flex: none;
+  line-height: 1;
+  padding: 0 4px;
+  user-select: none;
+}
 .taskNo {
-  width: 26px; height: 26px;
+  width: 28px; height: 28px;
   border-radius: 8px;
-  background: var(--nv-pri-soft);
-  color: var(--nv-pri-ink);
+  background: var(--nv-pri);
+  color: var(--nv-on-pri);
   display: grid; place-items: center;
   font-size: 13px; font-weight: 700;
   flex: none;
 }
-.taskName { flex: 1; font-size: 15px; font-weight: 600; color: var(--nv-ink); }
+.taskInfo { flex: 1; min-width: 0; }
+.taskName { font-size: 15px; font-weight: 600; color: var(--nv-ink); display: block; }
+.taskMoveBtn {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  display: grid; place-items: center;
+  color: var(--nv-ink-3);
+  flex: none;
+  transition: background 150ms, color 150ms;
+}
+.taskMoveBtn:hover:not(:disabled) { background: var(--nv-surface-2); color: var(--nv-ink); }
+.taskMoveBtn:disabled { opacity: 0.3; cursor: not-allowed; }
+.taskMoveBtn svg { width: 14px; height: 14px; }
+.taskRemoveBtn {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  display: grid; place-items: center;
+  color: var(--nv-ink-3);
+  flex: none;
+  transition: background 150ms, color 150ms;
+}
+.taskRemoveBtn:hover:not(:disabled) { background: var(--nv-surface-2); color: var(--nv-seal); }
+.taskRemoveBtn:disabled { opacity: 0.3; cursor: not-allowed; }
+.taskRemoveBtn svg { width: 14px; height: 14px; }
+
 .taskAddRow { display: flex; gap: 8px; align-items: center; }
 .taskAddInput {
   flex: 1; min-width: 0;
@@ -373,11 +414,25 @@
   padding: 10px 12px;
   border-radius: 12px;
   border: 1.5px solid var(--nv-line);
-  background: var(--nv-surface);
+  background: var(--nv-surface-2);
   color: var(--nv-ink);
 }
 .taskAddInput::placeholder { color: var(--nv-ink-3); }
-.taskAddInput:focus { outline: none; border-color: var(--nv-pri); }
+.taskAddInput:focus { outline: none; border-color: var(--nv-pri); background: var(--nv-surface); }
+
+/* ── 계획 행 ── */
+.planRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.planLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nv-ink-2);
+  white-space: nowrap;
+}
 
 /* ── 하루 질문 수 스텝퍼 ── */
 .stepper {
@@ -415,10 +470,11 @@
   align-self: stretch; grid-template-rows: 1fr auto;
 }
 .dayBarFill {
-  width: 100%; max-width: 26px;
-  border-radius: 6px 6px 3px 3px;
+  width: 100%; max-width: 32px;
+  border-radius: 8px 8px 4px 4px;
   background: var(--nv-pri);
-  align-self: end; min-height: 4px;
+  align-self: stretch;
+  min-height: 36px;
 }
 .dayBarFillLate { background: var(--nv-seal); }
 .dayBarLabel {

@@ -92,7 +92,7 @@ async function fillStep1AndNext() {
 /** 2단계에서 업로드(문서 없이) → 3단계 대기 */
 async function goUploadAndWaitStep3() {
   fireEvent.click(screen.getByRole("button", { name: /문서 없이 계속하기/ }));
-  await screen.findByText("업무 목록 (2개)");
+  await screen.findByText("이런 업무를 맡고 계시네요");
 }
 
 /** 3단계 → 4단계 이동 */
@@ -137,7 +137,7 @@ describe("시작 설정 화면", () => {
     ).toBeInTheDocument();
   });
 
-  it("결과 화면에서 계획 적용 버튼을 누르면 updateHandoverPlan을 호출한다", async () => {
+  it("결과 화면에서 + 버튼을 누르면 updateHandoverPlan을 호출한다", async () => {
     const api = fakeApi();
     renderPage(api);
 
@@ -147,7 +147,6 @@ describe("시작 설정 화면", () => {
 
     await screen.findByLabelText("하루 질문 수 늘리기");
     fireEvent.click(screen.getByLabelText("하루 질문 수 늘리기"));
-    fireEvent.click(screen.getByRole("button", { name: "적용" }));
 
     await waitFor(() => expect(api.updateHandoverPlan).toHaveBeenCalledWith("h1", { questions_per_day: 5 }));
   });
@@ -160,8 +159,8 @@ describe("시작 설정 화면", () => {
     await goUploadAndWaitStep3();
     goStep4();
 
-    await screen.findByRole("button", { name: "인수인계 시작하기" });
-    fireEvent.click(screen.getByRole("button", { name: "인수인계 시작하기" }));
+    await screen.findByRole("button", { name: "이렇게 시작할게요" });
+    fireEvent.click(screen.getByRole("button", { name: "이렇게 시작할게요" }));
 
     expect(await screen.findByText("인터뷰 화면")).toBeInTheDocument();
     expect(api.startHandover).toHaveBeenCalledWith("h1");
@@ -177,7 +176,7 @@ describe("시작 설정 화면", () => {
     fireEvent.click(screen.getByRole("button", { name: /문서 없이 계속하기/ }));
 
     expect(await screen.findByText("문서에서 업무를 찾지 못했어요. 직접 추가해 주세요.")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("업무 이름 (예: 민원 접수·처리)")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("예) 건축 허가 사전 상담")).toBeInTheDocument();
   });
 
   it("failed 문서에 '읽지 못했어요'를 표시한다", async () => {

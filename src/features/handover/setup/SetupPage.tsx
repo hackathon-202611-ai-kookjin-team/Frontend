@@ -302,13 +302,20 @@ export function SetupPage() {
         const n = (i + 1) as WizardStep;
         const isActive = n === wizardStep;
         const isDone = n < wizardStep;
+        // 완료된 단계만 클릭해서 되돌아갈 수 있음 (3단계는 handover 필요)
+        const canClick = isDone && (n < 3 || handover !== null);
         return (
           <div
             key={name}
-            className={`${s.stepTab} ${isActive ? s.stepTabActive : ""}`}
+            role={canClick ? "button" : undefined}
+            tabIndex={canClick ? 0 : undefined}
+            onClick={canClick ? () => { setWizardStep(n); setErrorMsg(null); } : undefined}
+            onKeyDown={canClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWizardStep(n); setErrorMsg(null); } } : undefined}
+            className={`${s.stepTab} ${isActive ? s.stepTabActive : ""} ${canClick ? s.stepTabClickable : ""}`}
+            aria-label={canClick ? `${n}단계 ${name}으로 돌아가기` : undefined}
           >
             <span className={`${s.stepTabNo} ${isActive ? s.stepTabNoActive : ""}`}>
-              {n}단계
+              {isDone ? "✓ " : ""}{n}단계
             </span>
             <span
               className={`${s.stepTabName} ${
@@ -555,91 +562,97 @@ export function SetupPage() {
           <StepTabs />
 
           <div className={s.card}>
-            <h2 className={s.cardTitle}>맡은 업무를 확인해 주세요</h2>
+            <div>
+              <h2 className={s.cardTitle}>이런 업무를 맡고 계시네요</h2>
+              <p className={s.hint} style={{ marginTop: 4 }}>
+                후임자가 가장 헷갈릴 업무를 위로 올려 주세요. 위에서부터 먼저 여쭤볼게요.
+              </p>
+            </div>
 
-            {handover.documents.length > 0 && (
+            {handover.documents.length > 0 && handover.documents.some(d => d.status === "failed") && (
               <div>
-                <p className={s.cardSectionTitle} style={{ marginBottom: 8 }}>문서 처리 결과</p>
-                {handover.documents.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className={`${s.docRow} ${doc.status === "failed" ? s.docFailed : ""}`}
-                  >
+                {handover.documents.filter(d => d.status === "failed").map((doc) => (
+                  <div key={doc.id} className={`${s.docRow} ${s.docFailed}`}>
                     <span>{doc.name}</span>
-                    {doc.status === "failed" && (
-                      <span className={s.docFailedLabel}>읽지 못했어요</span>
-                    )}
+                    <span className={s.docFailedLabel}>읽지 못했어요</span>
                   </div>
                 ))}
               </div>
             )}
 
-            <div>
-              <p className={s.cardSectionTitle} style={{ marginBottom: 8 }}>
-                업무 목록 ({handover.tasks.length}개)
-              </p>
-              {handover.tasks_status === "failed" && handover.tasks.length === 0 && (
-                <p className={s.hint}>문서에서 업무를 찾지 못했어요. 직접 추가해 주세요.</p>
-              )}
-              {handover.tasks.length > 0 && (
-                <ul className={s.taskList}>
-                  {handover.tasks.map((t: HandoverTask, idx) => (
-                    <li key={t.id} className={s.taskItem}>
-                      <span className={s.taskNo}>{idx + 1}</span>
+            {handover.tasks_status === "failed" && handover.tasks.length === 0 && (
+              <p className={s.hint}>문서에서 업무를 찾지 못했어요. 직접 추가해 주세요.</p>
+            )}
+
+            {handover.tasks.length > 0 && (
+              <ul className={s.taskList}>
+                {handover.tasks.map((t: HandoverTask, idx) => (
+                  <li key={t.id} className={s.taskItem}>
+                    <span className={s.taskDrag} aria-hidden>⠿</span>
+                    <span className={s.taskNo}>{idx + 1}</span>
+                    <div className={s.taskInfo}>
                       <span className={s.taskName}>{t.name}</span>
-                      <button
-                        type="button"
-                        className={s.removeBtn}
-                        onClick={() => moveTask(t.id, -1)}
-                        disabled={tasksMutation.isPending || idx === 0}
-                        aria-label={`${t.name} 위로`}
-                        style={{ fontSize: "14px" }}
-                      >↑</button>
-                      <button
-                        type="button"
-                        className={s.removeBtn}
-                        onClick={() => moveTask(t.id, 1)}
-                        disabled={tasksMutation.isPending || idx === handover.tasks.length - 1}
-                        aria-label={`${t.name} 아래로`}
-                        style={{ fontSize: "14px" }}
-                      >↓</button>
-                      <button
-                        type="button"
-                        className={s.removeBtn}
-                        onClick={() => removeTask(t.id)}
-                        disabled={tasksMutation.isPending}
-                        aria-label={`${t.name} 삭제`}
-                      >×</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className={s.taskAddRow} style={{ marginTop: 10 }}>
-                <input
-                  className={s.taskAddInput}
-                  placeholder="업무 이름 (예: 민원 접수·처리)"
-                  value={newTaskName}
-                  onChange={(e) => setNewTaskName(e.target.value)}
-                  onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-                    if (e.key === "Enter") { e.preventDefault(); addTask(); }
-                  }}
-                  disabled={tasksMutation.isPending}
-                  maxLength={60}
-                />
-                <NvButton
-                  variant="soft"
-                  size="sm"
-                  onClick={addTask}
-                  disabled={!newTaskName.trim() || tasksMutation.isPending}
-                >
-                  {tasksMutation.isPending ? "저장 중…" : "추가"}
-                </NvButton>
-              </div>
+                    </div>
+                    <button
+                      type="button"
+                      className={s.taskMoveBtn}
+                      onClick={() => moveTask(t.id, -1)}
+                      disabled={tasksMutation.isPending || idx === 0}
+                      aria-label={`${t.name} 위로`}
+                    >
+                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M4 10l4-4 4 4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    </button>
+                    <button
+                      type="button"
+                      className={s.taskMoveBtn}
+                      onClick={() => moveTask(t.id, 1)}
+                      disabled={tasksMutation.isPending || idx === handover.tasks.length - 1}
+                      aria-label={`${t.name} 아래로`}
+                    >
+                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                    </button>
+                    <button
+                      type="button"
+                      className={s.taskRemoveBtn}
+                      onClick={() => removeTask(t.id)}
+                      disabled={tasksMutation.isPending}
+                      aria-label={`${t.name} 삭제`}
+                    >
+                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M3 3l10 10M13 3L3 13" strokeLinecap="round"/></svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className={s.taskAddRow}>
+              <input
+                className={s.taskAddInput}
+                placeholder="예) 건축 허가 사전 상담"
+                value={newTaskName}
+                onChange={(e) => setNewTaskName(e.target.value)}
+                onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                  if (e.key === "Enter") { e.preventDefault(); addTask(); }
+                }}
+                disabled={tasksMutation.isPending}
+                maxLength={60}
+              />
+              <NvButton
+                variant="soft"
+                size="md"
+                onClick={addTask}
+                disabled={!newTaskName.trim() || tasksMutation.isPending}
+              >
+                {tasksMutation.isPending ? "저장 중…" : "넣기"}
+              </NvButton>
             </div>
 
             {errorMsg && <p className={s.err}>{errorMsg}</p>}
 
             <div className={s.btnRow}>
+              <NvButton variant="line" size="md" onClick={() => { setWizardStep(2); setErrorMsg(null); }}>
+                이전
+              </NvButton>
               <NvButton
                 size="lg"
                 disabled={handover.tasks.length === 0}
@@ -660,12 +673,12 @@ export function SetupPage() {
   if (wizardStep === 4 && handover) {
     const plan = planMutation.data?.plan ?? handover.plan;
     const totalDays = plan.days;
+    const finishDate = planMutation.data?.plan.finish_date ?? plan.finish_date;
     const daysArr = Array.from({ length: totalDays }, (_, i) => {
       const dateStr = addDays(handover.departure_date, -(totalDays - i));
       const isLate = dateStr > completeBy(handover.departure_date);
       return { dateStr, isLate };
     });
-    const maxCount = questionsPerDay || 1;
 
     return (
       <div className={s.page}>
@@ -679,56 +692,49 @@ export function SetupPage() {
           <StepTabs />
 
           <div className={s.card}>
-            <h2 className={s.cardTitle}>하루에 몇 가지씩 여쭤볼까요?</h2>
+            <h2 className={s.cardTitle}>하루에 {questionsPerDay}가지씩 여쭤볼게요</h2>
             <p className={s.hint}>
-              총 {plan.total_questions}개 질문 · {plan.days}일 ·
-              완료 예상일{" "}
-              <strong style={{ color: "#fff" }}>
-                {planMutation.data?.plan.finish_date ?? plan.finish_date}
-              </strong>
+              그러면 {finishDate ? formatKoreanDate(finishDate) : ""}에 다 채워져요.
+              하루 8분쯤이면 돼요. 업무 {handover.tasks.length}개에 {plan.total_questions}가지를
+              중요한 업무부터 나눠 뒀어요.
             </p>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+            <div className={s.planRow}>
+              <span className={s.planLabel}>하루에 여쭤볼 개수</span>
               <div className={s.stepper}>
                 <button
                   type="button"
                   className={s.stepperBtn}
-                  onClick={() => setQuestionsPerDay((n) => Math.max(1, n - 1))}
+                  onClick={() => {
+                    const next = Math.max(1, questionsPerDay - 1);
+                    setQuestionsPerDay(next);
+                    planMutation.mutate(next);
+                  }}
                   aria-label="하루 질문 수 줄이기"
-                  disabled={questionsPerDay <= 1}
+                  disabled={questionsPerDay <= 1 || planMutation.isPending}
                 >−</button>
-                <span className={s.stepperVal}>{questionsPerDay}</span>
+                <span className={s.stepperVal}>{questionsPerDay}가지</span>
                 <button
                   type="button"
                   className={s.stepperBtn}
-                  onClick={() => setQuestionsPerDay((n) => Math.min(10, n + 1))}
+                  onClick={() => {
+                    const next = Math.min(10, questionsPerDay + 1);
+                    setQuestionsPerDay(next);
+                    planMutation.mutate(next);
+                  }}
                   aria-label="하루 질문 수 늘리기"
-                  disabled={questionsPerDay >= 10}
+                  disabled={questionsPerDay >= 10 || planMutation.isPending}
                 >+</button>
               </div>
-              <NvButton
-                variant="soft"
-                size="sm"
-                onClick={() => planMutation.mutate(questionsPerDay)}
-                disabled={
-                  planMutation.isPending ||
-                  questionsPerDay === handover.plan.questions_per_day
-                }
-              >
-                {planMutation.isPending ? "저장 중…" : "적용"}
-              </NvButton>
             </div>
 
             {daysArr.length > 0 && (
               <div className={s.dayBars}>
                 {daysArr.map(({ dateStr, isLate }) => (
                   <div key={dateStr} className={s.dayBarCol}>
-                    <div
-                      className={`${s.dayBarFill} ${isLate ? s.dayBarFillLate : ""}`}
-                      style={{ height: `${Math.round((questionsPerDay / maxCount) * 56) + 4}px` }}
-                    />
+                    <div className={`${s.dayBarFill} ${isLate ? s.dayBarFillLate : ""}`} />
                     <span className={s.dayBarLabel}>
-                      {dateStr.slice(5).replace("-", "/")}
+                      {dateStr.slice(5).replace("-", ".")}
                     </span>
                   </div>
                 ))}
@@ -743,14 +749,14 @@ export function SetupPage() {
                 size="md"
                 onClick={() => { setWizardStep(3); setErrorMsg(null); }}
               >
-                ← 이전
+                이전
               </NvButton>
               <NvButton
                 size="lg"
                 onClick={() => startMutation.mutate()}
                 disabled={startMutation.isPending}
               >
-                {startMutation.isPending ? "질문을 만들고 있어요…" : "인수인계 시작하기"}
+                {startMutation.isPending ? "질문을 만들고 있어요…" : "이렇게 시작할게요"}
               </NvButton>
             </div>
             {startMutation.isPending && (
