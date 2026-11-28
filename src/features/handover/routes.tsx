@@ -6,6 +6,7 @@ import { HandoverPlaceholder } from "./HandoverPlaceholder";
 import { OwnerNav } from "./OwnerNav";
 import { HandoverHomePage } from "./HandoverHomePage";
 import { SetupPage } from "./setup/SetupPage";
+import { TodayPage } from "./today/TodayPage";
 
 /** /handover — 넘겨줘 첫 화면(#3) */
 export function HandoverHomeRoute() {
@@ -20,7 +21,7 @@ export function HandoverNewRoute() {
 /** /handover/:handoverId — 전임자 · 오늘의 질문(#5) */
 export function HandoverTodayRoute() {
   const { handoverId = "" } = useParams();
-  return <HandoverPlaceholder title="오늘의 질문" issue={5} footer={<OwnerNav handoverId={handoverId} />} />;
+  return <TodayPage handoverId={handoverId} />;
 }
 
 /** /handover/:handoverId/document — 전임자 · 자라는 인수인계서(#6) */
