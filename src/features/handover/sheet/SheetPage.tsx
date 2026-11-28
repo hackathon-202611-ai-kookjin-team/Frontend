@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@/services/ServicesContext";
 import { handoverErrorMessage } from "@/domain/handoverErrors";
@@ -200,7 +200,10 @@ export function SheetPage({ handoverId }: Props) {
       )}
 
       {isApproved && (
-        <div className={`${s.gapBanner} ${s.webOnly}`} style={{ justifyContent: "flex-end" }}>
+        <div className={`${s.gapBanner} ${s.webOnly}`} style={{ justifyContent: "flex-end", gap: 12 }}>
+          <Link to={`/handover/${handoverId}/successor`} className={s.btnFillGap}>
+            후임자 화면 열기
+          </Link>
           <button className={s.btnApprove} onClick={handleApproveClick} disabled type="button">
             승인 완료
           </button>
