@@ -487,6 +487,9 @@ export class HttpExplainApi implements ExplainApi {
     const url = path.startsWith("http") ? path : this.baseUrl + path;
     return path.startsWith("/api/") ? withHandoverTokenQuery(url, loadHandoverToken(id, role)) : url;
   }
+  handoverExportUrl(id: string, role: HandoverRole = "owner") {
+    return this.handoverMediaUrl(id, `/api/handovers/${enc(id)}/export.hwpx`, role);
+  }
 }
 
 const enc = encodeURIComponent;

@@ -215,4 +215,10 @@ describe("미디어 주소", () => {
     expect(api.handoverMediaUrl("h1", "/api/handovers/h1/answers/a1/audio")).toBe("https://api.example.test/api/handovers/h1/answers/a1/audio?token=own-1");
     expect(api.handoverMediaUrl("h1", "https://cdn.example.test/a.mp3")).toBe("https://cdn.example.test/a.mp3");
   });
+
+  it("HWPX 내려받기 주소에 역할 토큰을 붙인다", () => {
+    const { api } = setup();
+    expect(api.handoverExportUrl("h1")).toBe("/api/handovers/h1/export.hwpx?token=own-1");
+    expect(api.handoverExportUrl("h1", "successor")).toBe("/api/handovers/h1/export.hwpx?token=suc-1");
+  });
 });
