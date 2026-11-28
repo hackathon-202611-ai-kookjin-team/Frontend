@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useApi } from "@/services/ServicesContext";
-import { saveHandoverTokens, loadHandoverToken } from "@/services/api/handoverToken";
+import { loadHandoverToken } from "@/services/api/handoverToken";
 import { handoverErrorMessage } from "@/domain/handoverErrors";
 import s from "./handoverHome.module.css";
 
@@ -28,8 +28,10 @@ function saveDemoId(id: string): void {
 
 /**
  * /handover — 넘겨줘 첫 화면(이슈 #3).
- * 시연 시작 버튼: seedHandoverDemo()로 인수인계를 만들고 /handover/:id로 이동.
- * 이전에 시작한 시연 목록: localStorage에서 불러와 바로 이동할 수 있게 표시.
+ * 시연 시작: seedHandoverDemo()로 인수인계를 만들고 /handover/:id로 이동.
+ * 처음부터 다시: reset=true로 시연 초기화 후 이동 (항상 표시).
+ * 새 인수인계 시작: /handover/new (전임자 시작 설정 화면 #4).
+ * 이전에 시작한 시연 목록: localStorage에서 불러와 바로 이동.
  */
 export function HandoverHomePage() {
   const api = useApi();
@@ -39,7 +41,6 @@ export function HandoverHomePage() {
   const seed = useMutation({
     mutationFn: (reset: boolean) => api.seedHandoverDemo(reset || undefined),
     onSuccess(handover) {
-      saveHandoverTokens(handover);
       saveDemoId(handover.id);
       void navigate(`/handover/${handover.id}`);
     },
@@ -48,31 +49,40 @@ export function HandoverHomePage() {
   return (
     <div className={s.page}>
       <main className={s.body}>
-        <h1 className={s.title}>넘겨줘</h1>
-        <p className={s.desc}>인수인계 인터뷰를 시작합니다.</p>
+        <header className={s.header}>
+          <h1 className={s.title}>넘겨줘</h1>
+          <p className={s.subtitle}>AI가 질문하고, 노하우는 전임자의 말로 남습니다.</p>
+        </header>
 
-        <div className={s.actions}>
-          <button
-            className={s.primaryBtn}
-            onClick={() => seed.mutate(false)}
-            disabled={seed.isPending}
-          >
-            {seed.isPending ? "준비 중…" : "시연 시작하기"}
-          </button>
-          {seed.isSuccess && (
+        <section className={s.section}>
+          <h2 className={s.sectionTitle}>시연</h2>
+          <div className={s.actions}>
+            <button
+              className={s.primaryBtn}
+              onClick={() => seed.mutate(false)}
+              disabled={seed.isPending}
+            >
+              {seed.isPending ? "준비 중…" : "시연 시작하기"}
+            </button>
             <button
               className={s.secondaryBtn}
               onClick={() => seed.mutate(true)}
               disabled={seed.isPending}
             >
-              시연 초기화 후 다시 시작
+              처음부터 다시
             </button>
+          </div>
+          {seed.isError && (
+            <p className={s.error}>{handoverErrorMessage(seed.error)}</p>
           )}
-        </div>
+        </section>
 
-        {seed.isError && (
-          <p className={s.error}>{handoverErrorMessage(seed.error)}</p>
-        )}
+        <section className={s.section}>
+          <h2 className={s.sectionTitle}>실제 사용</h2>
+          <Link to="/handover/new" className={s.newLink}>
+            새 인수인계 시작 →
+          </Link>
+        </section>
 
         {demoIds.length > 0 && (
           <section className={s.prev}>
