@@ -7,6 +7,7 @@ import { OwnerNav } from "./OwnerNav";
 import { HandoverHomePage } from "./HandoverHomePage";
 import { SetupPage } from "./setup/SetupPage";
 import { TodayPage } from "./today/TodayPage";
+import { SuccessorPage } from "./successor/SuccessorPage";
 
 /** /handover — 넘겨줘 첫 화면(#3) */
 export function HandoverHomeRoute() {
@@ -34,7 +35,7 @@ export function HandoverSheetRoute() {
 export function HandoverSuccessorRoute() {
   const { handoverId = "" } = useParams();
   useSuccessorLinkToken(handoverId);
-  return <HandoverPlaceholder title="인수인계서 받기" issue={7} />;
+  return <SuccessorPage handoverId={handoverId} />;
 }
 
 /**
