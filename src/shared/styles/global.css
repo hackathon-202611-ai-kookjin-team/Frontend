@@ -47,6 +47,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    /* ── 넘겨줘 --nv-* 다크 토큰 ── */
     --nv-side: #0a2a20;
     --nv-side-2: #12382b;
     --nv-side-ink: #cfe2d7;
@@ -70,10 +71,32 @@
     --nv-seal: #ff6b63;
     --nv-warn: #f2b35b;
     --nv-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+
+    /* ── 구 토큰 다크 오버라이드 (--gray-*, --bg, --text 등) ── */
+    --bg: #161d19;
+    --gray-25: #131a16;
+    --gray-50: #1d2621;
+    --gray-100: #2a352f;
+    --gray-200: #364540;
+    --gray-400: #7c8d84;
+    --gray-600: #afc0b6;
+    --text: #e8f0eb;
+    --desk: #0f1512;
+    --blue: #6fa8f5;
+    --blue-600: #5a94e8;
+    --blue-50: rgba(111, 168, 245, 0.12);
+    --blue-100: rgba(111, 168, 245, 0.22);
+    --ok: #4fbf8f;
+    --ok-50: rgba(79, 191, 143, 0.12);
+    --part: #f2b35b;
+    --part-50: rgba(242, 179, 91, 0.12);
+    --no: #ff6b63;
+    --no-50: rgba(255, 107, 99, 0.12);
   }
 }
 
 :root[data-theme="dark"] {
+  /* ── 넘겨줘 --nv-* 다크 토큰 ── */
   --nv-side: #0a2a20;
   --nv-side-2: #12382b;
   --nv-side-ink: #cfe2d7;
@@ -97,6 +120,27 @@
   --nv-seal: #ff6b63;
   --nv-warn: #f2b35b;
   --nv-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+
+  /* ── 구 토큰 다크 오버라이드 ── */
+  --bg: #161d19;
+  --gray-25: #131a16;
+  --gray-50: #1d2621;
+  --gray-100: #2a352f;
+  --gray-200: #364540;
+  --gray-400: #7c8d84;
+  --gray-600: #afc0b6;
+  --text: #e8f0eb;
+  --desk: #0f1512;
+  --blue: #6fa8f5;
+  --blue-600: #5a94e8;
+  --blue-50: rgba(111, 168, 245, 0.12);
+  --blue-100: rgba(111, 168, 245, 0.22);
+  --ok: #4fbf8f;
+  --ok-50: rgba(79, 191, 143, 0.12);
+  --part: #f2b35b;
+  --part-50: rgba(242, 179, 91, 0.12);
+  --no: #ff6b63;
+  --no-50: rgba(255, 107, 99, 0.12);
 }
 
 /* ── 기존 토큰 ──────────────────────────────────────────────── */
@@ -183,9 +227,9 @@ body,
 }
 
 body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--sans);
+  background: var(--nv-desk, var(--bg));
+  color: var(--nv-ink, var(--text));
+  font-family: var(--nv-ui, var(--sans));
   font-size: 15px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
