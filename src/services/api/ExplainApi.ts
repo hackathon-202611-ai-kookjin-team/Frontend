@@ -31,7 +31,19 @@ import type {
   SubmissionBody,
   TurnAnswerResult,
   Verdict,
+  CreateHandoverInput,
+  Handover,
+  HandoverAnswerInput,
+  HandoverAnswerResult,
+  HandoverAskResult,
+  HandoverAsked,
+  HandoverSentence,
+  HandoverSheet,
+  HandoverSuccessorSheet,
+  HandoverToday,
+  UpdateHandoverPlanInput,
 } from "@/domain/types";
+import type { HandoverRole } from "./handoverToken";
 import type { Adjust, AnswerJudgmentResult, BulkJudgmentResult, CriterionAnswers, JudgmentItem } from "@/domain/criterionAnswers";
 
 /**
@@ -137,7 +149,40 @@ export interface SubmissionApi {
   getSubmission(sessionId: string): Promise<SubmissionBody>;
 }
 
-export type ExplainApi = StudentApi & SideCameraApi & ProfessorApi & SubmissionApi & AssignmentApi;
+/**
+ * 넘겨줘(인수인계, API.md §8). 요청마다 이 기기에 보관한 토큰(`handoverToken.ts`)을 `X-Handover-Token`으로 싣는다:
+ * 전임자 경로(§8-3~§8-6)는 전임자 토큰, 후임자 경로(§8-7)는 후임자 토큰.
+ */
+export interface HandoverApi {
+  /** 인수인계를 만든다. 문서 변환·업무 뽑기가 끝날 때까지 기다린다. 응답의 토큰은 돌려주기 전에 보관한다. */
+  createHandover(input: CreateHandoverInput): Promise<Handover>;
+  updateHandoverPlan(id: string, input: UpdateHandoverPlanInput): Promise<Handover>;
+  /** 인터뷰를 시작한다. 질문을 다 만들 때까지 기다린다. */
+  startHandover(id: string): Promise<Handover>;
+  /** 시연용 인수인계(`POST /api/demo/handover-seed`). 응답의 토큰은 돌려주기 전에 보관한다. */
+  seedHandoverDemo(reset?: boolean): Promise<Handover>;
+  getHandover(id: string): Promise<Handover>;
+  /** 시연: 다음 날로 넘기기. 시연용이 아니면 403 `DEMO_ONLY`. */
+  nextHandoverDay(id: string): Promise<Handover>;
+  getHandoverToday(id: string): Promise<HandoverToday>;
+  answerHandoverTurn(id: string, questionId: string, turnId: string, input: HandoverAnswerInput): Promise<HandoverAnswerResult>;
+  /** 자라는 인수인계서(`GET …/document`). */
+  getHandoverSheet(id: string): Promise<HandoverSheet>;
+  /** 문장 직접 고치기. 빈 글이면 서버가 문장을 지우고(204) null을 돌려준다. */
+  editHandoverSentence(id: string, sentenceId: string, text: string): Promise<HandoverSentence | null>;
+  /** 후임자에게 넘기기. 빈 칸이 남았는데 `acceptGaps`가 false면 409 `GAPS_REMAIN`. */
+  approveHandover(id: string, acceptGaps: boolean): Promise<Handover>;
+  /** 후임자: 승인된 인수인계서. 승인 전이면 409 `NOT_APPROVED_YET`. */
+  getSuccessorSheet(id: string): Promise<HandoverSuccessorSheet>;
+  askSuccessor(id: string, question: string): Promise<HandoverAskResult>;
+  getSuccessorAsked(id: string): Promise<HandoverAsked[]>;
+  /** 쪽 그림 주소(`<img>`용, `?token=`을 붙인다). `width`는 360~2000. */
+  handoverPageImageUrl(id: string, documentId: string, page: number, width?: number, role?: HandoverRole): string;
+  /** 서버가 준 미디어 주소(`speech_url`, `/answers/{id}/audio`)를 `<audio>`가 열 주소로. 있던 쿼리(`?v=`)는 지킨다. */
+  handoverMediaUrl(id: string, path: string, role?: HandoverRole): string;
+}
+
+export type ExplainApi = StudentApi & SideCameraApi & ProfessorApi & SubmissionApi & AssignmentApi & HandoverApi;
 
 /** 서버가 돌려준 문제 응답(problem+json)을 화면이 다룰 수 있는 오류로 바꾼다. */
 export class ApiError extends Error {

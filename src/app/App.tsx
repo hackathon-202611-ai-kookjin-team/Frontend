@@ -18,6 +18,13 @@ import { JoinPage } from "@/features/assignments/JoinPage";
 import { ResultPage } from "@/features/results/ResultPage";
 import { CriteriaPage } from "@/features/criteria/CriteriaPage";
 import { CoursePage } from "@/features/course/CoursePage";
+import {
+  HandoverHomeRoute,
+  HandoverNewRoute,
+  HandoverSheetRoute,
+  HandoverSuccessorRoute,
+  HandoverTodayRoute,
+} from "@/features/handover/routes";
 import { NotFound, RouteError } from "./NotFound";
 import { createQueryClient, ProfessorAuthPrompt } from "./ProfessorAuth";
 
@@ -37,6 +44,12 @@ import { createQueryClient, ProfessorAuthPrompt } from "./ProfessorAuth";
  *   /s/:id/result     학생 · 교수가 공개한 결과(응시했던 링크 뒤에 /result)
  *   /pair/:token      학생 · 측면 휴대폰 카메라
  *   /lab/teach        실험 · 가르치기 시제품(시안 E)
+ * 넘겨줘(인수인계, 틀 밖 · 휴대폰 우선)
+ *   /handover                       첫 화면(#3)
+ *   /handover/new                   전임자 · 시작 설정(#4)
+ *   /handover/:handoverId           전임자 · 오늘의 질문(#5)
+ *   /handover/:handoverId/document  전임자 · 자라는 인수인계서(#6)
+ *   /handover/:handoverId/successor 후임자 · 받은 링크(?token=)로 인수인계서 보기(#7)
  */
 const router = createBrowserRouter([
   {
@@ -63,6 +76,11 @@ const router = createBrowserRouter([
       { path: "/s/:sessionId/result", element: <ResultPage /> },
       { path: "/pair/:token", element: <SideCameraPage /> },
       { path: "/lab/teach", element: <TeachLabPage /> },
+      { path: "/handover", element: <HandoverHomeRoute /> },
+      { path: "/handover/new", element: <HandoverNewRoute /> },
+      { path: "/handover/:handoverId", element: <HandoverTodayRoute /> },
+      { path: "/handover/:handoverId/document", element: <HandoverSheetRoute /> },
+      { path: "/handover/:handoverId/successor", element: <HandoverSuccessorRoute /> },
       { path: "*", element: <NotFound /> },
     ],
   },
