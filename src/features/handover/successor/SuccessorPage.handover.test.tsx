@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ApiError } from "@/services/api/ExplainApi";
 import type { ExplainApi } from "@/services/api/ExplainApi";
 import { ServicesProvider, type Services } from "@/services/ServicesContext";
 import type {
@@ -69,6 +70,7 @@ function fakeApi(overrides: Partial<ExplainApi> = {}) {
     askSuccessor: vi.fn(async () => makeAnswered()),
     getSuccessorAsked: vi.fn(async () => makeAsked()),
     handoverMediaUrl: vi.fn(() => "blob:test"),
+    handoverExportUrl: vi.fn(() => "/api/handovers/h1/export.hwpx?token=suc-tok"),
     ...overrides,
   } as unknown as ExplainApi;
 }
@@ -161,5 +163,23 @@ describe("SuccessorPage", () => {
       expect(screen.getByText("기다리는 중")).toBeInTheDocument();
       expect(screen.getByText("✓ 답이 생겼어요")).toBeInTheDocument();
     });
+  });
+
+  it("승인 완료 후 HWPX 내려받기 버튼이 헤더에 표시된다", async () => {
+    renderPage(fakeApi());
+    const link = await screen.findByRole("link", { name: "한글로 내려받기" });
+    expect(link).toHaveAttribute("href", "/api/handovers/h1/export.hwpx?token=suc-tok");
+    expect(link).toHaveAttribute("download");
+  });
+
+  it("승인 전(NOT_APPROVED_YET)이면 HWPX 버튼이 없다", async () => {
+    const api = fakeApi({
+      getSuccessorSheet: vi.fn().mockRejectedValue(
+        new ApiError(409, "NOT_APPROVED_YET", "전임자가 아직 승인하지 않았어요."),
+      ),
+    });
+    renderPage(api);
+    // 버튼이 없는지 — sheet 쿼리 오류가 settling될 때까지 기다린 뒤 확인
+    await waitFor(() => expect(screen.queryByRole("link", { name: "한글로 내려받기" })).toBeNull());
   });
 });

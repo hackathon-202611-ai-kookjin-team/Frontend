@@ -4,6 +4,7 @@ import { useApi } from "@/services/ServicesContext";
 import { handoverErrorMessage } from "@/domain/handoverErrors";
 import { ApiError } from "@/services/api/ExplainApi";
 import type { HandoverAskResult, HandoverAsked, HandoverSuccessorSheet } from "@/domain/types";
+import { HwpxDownloadButton } from "../HwpxDownloadButton";
 import s from "./successor.module.css";
 
 const SECTION_LABEL: Record<string, string> = {
@@ -79,6 +80,11 @@ export function SuccessorPage({ handoverId }: Props) {
           )}
         </div>
         <div className={s.headerRight}>
+          <HwpxDownloadButton
+            handoverId={handoverId}
+            role="successor"
+            visible={!notApprovedYet && !!sheetData}
+          />
           <button
             className={[s.tabBtn, tab === "sheet" ? s.tabBtnActive : ""].join(" ")}
             onClick={() => setTab("sheet")}
