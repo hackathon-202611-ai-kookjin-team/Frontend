@@ -1,11 +1,5 @@
 /* 넘겨줘 랜딩 화면 — 숲과 햇살 테마 */
 
-/* 로고 */
-.logoSvg { width: 30px; height: 30px; flex: none; }
-.lgBg { fill: var(--sun); }
-.lgBubble { fill: #0e3b2e; }
-.lgArrow { fill: none; stroke: var(--sun); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-
 /* 외부 래퍼 */
 .ob { min-height: 100dvh; background: var(--desk); }
 

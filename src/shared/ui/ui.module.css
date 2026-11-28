@@ -30,36 +30,48 @@
   width: 100%;
 }
 .primary {
-  background: var(--blue);
-  color: #fff;
+  background: var(--pri);
+  color: var(--on-pri);
+  font-weight: 600;
+  border-radius: 12px;
 }
 .primary:hover:not(:disabled) {
-  background: var(--blue-600);
+  background: var(--pri-600);
 }
 .primary:disabled {
-  background: var(--gray-200);
-  color: var(--gray-600);
+  background: var(--line);
+  color: var(--ink-3);
 }
-.secondary {
-  background: var(--gray-50);
-  color: var(--text);
+.sun {
+  background: var(--sun);
+  color: var(--sun-ink);
+  font-weight: 600;
+  border-radius: 12px;
 }
-.secondary:hover:not(:disabled) {
-  background: var(--gray-100);
+.sun:hover:not(:disabled) {
+  filter: brightness(0.96);
 }
-.outline {
-  background: #fff;
-  box-shadow: inset 0 0 0 1.5px var(--gray-200);
+.sun:disabled {
+  opacity: 0.5;
 }
-.outline:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1.5px var(--gray-400);
+.soft {
+  background: var(--pri-soft);
+  color: var(--pri-ink);
+  font-weight: 600;
+  border-radius: 12px;
 }
-.ghost {
-  color: var(--gray-600);
+.soft:hover:not(:disabled) {
+  background: var(--line);
 }
-.ghost:hover:not(:disabled) {
-  color: var(--text);
-  background: var(--gray-50);
+.line {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--ink);
+  font-weight: 600;
+  border-radius: 12px;
+}
+.line:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1.5px var(--ink-3);
 }
 
 /* ── 상태 화면 ── */

@@ -1,6 +1,6 @@
-/* 말로 고치�??�널 (?�슈 #17) */
+/* ë§ë¡œ ê³ ì¹˜ê¸??¨ë„ (?´ìŠˆ #17) */
 
-/* ?�?� ?�라??�?(idle·recording·proposing·applying) ?�?� */
+/* ?€?€ ?¸ë¼??ë°?(idleÂ·recordingÂ·proposingÂ·applying) ?€?€ */
 .inlineBar {
   display: flex;
   align-items: center;
@@ -25,7 +25,7 @@
   align-items: center;
 }
 
-/* ?�?� ?�음 �??�멸 ?�?� */
+/* ?€?€ ?¹ìŒ ì¤??ë©¸ ?€?€ */
 .recordingDot {
   width: 10px;
   height: 10px;
@@ -39,7 +39,7 @@
   50%       { opacity: 0.25; }
 }
 
-/* ?�?� ?�널 (proposal·error) ?�?� */
+/* ?€?€ ?¨ë„ (proposalÂ·error) ?€?€ */
 .panel {
   display: flex;
   flex-direction: column;
@@ -50,7 +50,7 @@
   box-shadow: var(--shadow-card);
 }
 
-/* ?�?� 받아??�??�?� */
+/* ?€?€ ë°›ì•„??ë§??€?€ */
 .instruction {
   font-size: 13px;
   color: var(--ink-2);
@@ -59,7 +59,7 @@
   font-style: italic;
 }
 
-/* ?�?� ????비교 ?�?� */
+/* ?€?€ ????ë¹„êµ ?€?€ */
 .compareBlock {
   display: flex;
   flex-direction: column;
@@ -104,7 +104,7 @@
   margin: 0;
 }
 
-/* ?�?� fallback ?�내 ?�?� */
+/* ?€?€ fallback ?ˆë‚´ ?€?€ */
 .fallbackMsg {
   font-size: 13px;
   color: var(--part);
@@ -112,7 +112,7 @@
   margin: 0;
 }
 
-/* ?�?� ?�류 ?�?� */
+/* ?€?€ ?¤ë¥˜ ?€?€ */
 .errorMsg {
   font-size: 13px;
   color: var(--seal);
@@ -120,7 +120,7 @@
   margin: 0;
 }
 
-/* ?�?� 버튼???�?� */
+/* ?€?€ ë²„íŠ¼???€?€ */
 .panelActions {
   display: flex;
   gap: 8px;
@@ -182,7 +182,7 @@
   cursor: pointer;
 }
 
-/* ?�?� 문장 ?�택 강조 (SheetPage?�서 ???�래?? ?�?� */
+/* ?€?€ ë¬¸ìž¥ ? íƒ ê°•ì¡° (SheetPage?ì„œ ???´ëž˜?? ?€?€ */
 .sentenceSelected {
   outline: 2px solid var(--pri);
   outline-offset: 2px;
@@ -190,7 +190,7 @@
   background: var(--pri-soft);
 }
 
-/* ?�?� 반영 직후 강조 ?�니메이???�?� */
+/* ?€?€ ë°˜ì˜ ì§í›„ ê°•ì¡° ? ë‹ˆë©”ì´???€?€ */
 .sentenceHighlight {
   animation: highlight 1.8s ease-out forwards;
 }

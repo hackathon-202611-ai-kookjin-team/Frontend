@@ -278,7 +278,7 @@ export function SetupPage() {
               />
               <Button
                 type="button"
-                variant="secondary"
+                variant="soft"
                 size="sm"
                 onClick={addTask}
                 disabled={!newTaskName.trim() || tasksMutation.isPending}
@@ -318,7 +318,7 @@ export function SetupPage() {
                 +
               </button>
               <Button
-                variant="secondary"
+                variant="soft"
                 size="sm"
                 onClick={applyPlan}
                 disabled={

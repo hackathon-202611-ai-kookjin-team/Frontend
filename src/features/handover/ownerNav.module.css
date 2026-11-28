@@ -1,11 +1,5 @@
 /* 사이드바 쉘 레이아웃 — 숲과 햇살 테마 */
 
-/* ── 로고 ── */
-.logoSvg { width: 30px; height: 30px; flex: none; }
-.lgBg { fill: var(--sun); }
-.lgBubble { fill: #0e3b2e; }
-.lgArrow { fill: none; stroke: var(--sun); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-
 /* ── 쉘 그리드 ── */
 .shell {
   display: grid;

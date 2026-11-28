@@ -6,7 +6,7 @@ import s from "./ui.module.css";
 
 // ── 버튼 ──────────────────────────────────────────────
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "outline" | "ghost";
+  variant?: "primary" | "sun" | "soft" | "line";
   size?: "sm" | "md" | "lg";
   block?: boolean;
 };
@@ -34,7 +34,7 @@ export function Loading({ label = "불러오는 중이에요" }: { label?: strin
 }
 
 /** 버튼처럼 보이는 링크(다른 화면으로 가는 한 가지 행동). */
-export function ButtonLink({ to, variant = "primary", children }: { to: string; variant?: "primary" | "secondary"; children: ReactNode }) {
+export function ButtonLink({ to, variant = "primary", children }: { to: string; variant?: "primary" | "sun" | "soft" | "line"; children: ReactNode }) {
   return (
     <Link to={to} className={cx(s.btn, s[variant])}>
       {children}

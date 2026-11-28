@@ -1,22 +1,7 @@
 import { useState } from "react";
 import { NavLink } from "react-router";
+import { LogoMark } from "@/shared/ui/Logo";
 import s from "./ownerNav.module.css";
-
-interface Props {
-  handoverId: string;
-  role?: "owner" | "successor";
-  title?: string;
-  progress?: number;
-  daysLeft?: number;
-}
-
-const LOGO = (
-  <svg viewBox="0 0 32 32" aria-hidden="true" className={s.logoSvg}>
-    <rect className={s.lgBg} width="32" height="32" rx="9" />
-    <path className={s.lgBubble} d="M10 8.5h12a3.5 3.5 0 0 1 3.5 3.5v6.5a3.5 3.5 0 0 1-3.5 3.5h-5.6l-4.3 3.3c-.6.4-1.3 0-1.3-.6V22H10a3.5 3.5 0 0 1-3.5-3.5V12A3.5 3.5 0 0 1 10 8.5z" />
-    <path className={s.lgArrow} d="M11.5 15.25h8.5M16.75 12l3.25 3.25-3.25 3.25" />
-  </svg>
-);
 
 /** 전임자/후임자 공용 쉘 레이아웃 — 왼쪽 사이드바 + 오른쪽 콘텐츠 영역 */
 export function OwnerShell({
@@ -26,7 +11,14 @@ export function OwnerShell({
   progress = 0,
   daysLeft,
   children,
-}: Props & { children: React.ReactNode }) {
+}: {
+  handoverId: string;
+  role?: "owner" | "successor";
+  title?: string;
+  progress?: number;
+  daysLeft?: number;
+  children: React.ReactNode;
+}) {
   const [navOpen, setNavOpen] = useState(false);
   const base = `/handover/${encodeURIComponent(handoverId)}`;
   const pct = Math.round(progress * 100);
@@ -47,7 +39,7 @@ export function OwnerShell({
           </svg>
         </button>
         <a href="/handover" className={s.brand}>
-          {LOGO}
+          <LogoMark size={28} onDark />
           <b>넘겨줘</b>
         </a>
         {title && <span className={s.pgLabel}>{title}</span>}
@@ -56,7 +48,7 @@ export function OwnerShell({
       {/* 사이드바 */}
       <aside className={s.side} aria-label="내비게이션">
         <a href="/handover" className={s.brand}>
-          {LOGO}
+          <LogoMark size={30} onDark />
           <b>넘겨줘</b>
         </a>
 

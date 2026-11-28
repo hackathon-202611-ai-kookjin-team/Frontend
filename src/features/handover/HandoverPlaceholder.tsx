@@ -21,7 +21,7 @@ export function HandoverPlaceholder({
         <h1>{title}</h1>
         <p>이 화면은 #{issue}에서 만들어요</p>
         {link && (
-          <ButtonLink to={link.to} variant="secondary">
+          <ButtonLink to={link.to} variant="soft">
             {link.label}
           </ButtonLink>
         )}
