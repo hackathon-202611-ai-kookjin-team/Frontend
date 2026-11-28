@@ -1,8 +1,5 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { useMutation } from "@tanstack/react-query";
-import { useApi } from "@/services/ServicesContext";
-import { handoverErrorMessage } from "@/domain/handoverErrors";
 import { loadHandoverToken } from "@/services/api/handoverToken";
 import { LogoLockup } from "@/shared/ui/Logo";
 import s from "./handoverHome.module.css";
@@ -18,26 +15,9 @@ function loadDemoIds(): string[] {
   }
 }
 
-function saveDemoId(id: string): void {
-  try {
-    const ids = loadDemoIds().filter((x) => x !== id);
-    localStorage.setItem(LS_KEY, JSON.stringify([id, ...ids].slice(0, 10)));
-  } catch {}
-}
-
 export function HandoverHomePage() {
-  const api = useApi();
   const navigate = useNavigate();
   const [demoIds] = useState<string[]>(() => loadDemoIds());
-
-  // 시연 시작: 시드 인수인계를 만들고(처음부터 다시면 reset) 그 화면으로 간다. 다음에 이어 하도록 id를 남긴다.
-  const seed = useMutation({
-    mutationFn: (reset: boolean) => api.seedHandoverDemo(reset || undefined),
-    onSuccess(handover) {
-      saveDemoId(handover.id);
-      void navigate(`/handover/${handover.id}`);
-    },
-  });
 
   return (
     <div className={s.wrap}>
@@ -60,30 +40,6 @@ export function HandoverHomePage() {
               업무 문서를 보면서 궁금한 걸 하나씩 여쭤볼게요.
               말씀해 주신 그대로 후임자를 위한 인수인계서가 차곡차곡 채워져요.
             </p>
-
-            <div className={s.heroActions}>
-              <button
-                type="button"
-                className={s.btnPrimary}
-                onClick={() => seed.mutate(false)}
-                disabled={seed.isPending}
-              >
-                {seed.isPending ? "준비 중…" : "시연 시작하기"}
-              </button>
-              <button
-                type="button"
-                className={s.btnSoft}
-                onClick={() => seed.mutate(true)}
-                disabled={seed.isPending}
-              >
-                처음부터 다시
-              </button>
-            </div>
-            {seed.isError && (
-              <p className={s.error} role="alert">
-                {handoverErrorMessage(seed.error)}
-              </p>
-            )}
 
             <p className={s.heroSub}>처음 설정은 5분이면 끝나요.</p>
           </div>
