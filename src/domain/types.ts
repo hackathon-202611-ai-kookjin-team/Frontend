@@ -876,6 +876,10 @@ export interface UpdateHandoverPlanInput {
   questions_per_day: number;
 }
 
+export interface UpdateHandoverTasksInput {
+  tasks: { id: string | null; name: string }[];
+}
+
 // §8-4 오늘의 질문
 export type HandoverQuestionKind = "exception" | "people" | "schedule" | "mistake" | "practice" | "reask" | "successor";
 /** `skipped`는 "나중에"(다음 날로 미룸), `not_applicable`은 "해당 없음". */

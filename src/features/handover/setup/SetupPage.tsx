@@ -1,4 +1,4 @@
-import { useState, useRef, type FormEvent, type ChangeEvent } from "react";
+import { useState, useRef, type FormEvent, type ChangeEvent, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import type {
@@ -58,6 +58,9 @@ export function SetupPage() {
   // result 단계: 하루 질문 수 조정
   const [questionsPerDay, setQuestionsPerDay] = useState(0);
 
+  // result 단계: 업무 직접 추가
+  const [newTaskName, setNewTaskName] = useState("");
+
   // 오류 메시지
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -99,6 +102,20 @@ export function SetupPage() {
     },
     onError: (e) => {
       setErrorMsg(e instanceof ApiError ? e.message : "계획을 저장하지 못했어요.");
+    },
+  });
+
+  // PUT /api/handovers/{id}/tasks
+  const tasksMutation = useMutation({
+    mutationFn: (tasks: { id: string | null; name: string }[]) =>
+      api.updateHandoverTasks(handover!.id, { tasks }),
+    onSuccess: (data) => {
+      setHandover(data);
+      setNewTaskName("");
+      setErrorMsg(null);
+    },
+    onError: (e) => {
+      setErrorMsg(e instanceof ApiError ? e.message : "업무를 저장하지 못했어요.");
     },
   });
 
@@ -167,11 +184,26 @@ export function SetupPage() {
     planMutation.mutate(questionsPerDay);
   }
 
+  function addTask() {
+    const name = newTaskName.trim();
+    if (!name || !handover) return;
+    const existing = handover.tasks.map((t) => ({ id: t.id, name: t.name }));
+    tasksMutation.mutate([...existing, { id: null, name }]);
+  }
+
+  function removeTask(taskId: string) {
+    if (!handover) return;
+    const remaining = handover.tasks
+      .filter((t) => t.id !== taskId)
+      .map((t) => ({ id: t.id, name: t.name }));
+    tasksMutation.mutate(remaining);
+  }
+
   // ─────────────────────────────────────────────────
   if (step === "uploading") {
     return (
       <div className={s.page}>
-        <TopBar />
+        <TopBar brandTo="/handover" />
         <Loading label="문서를 읽고 있어요" />
       </div>
     );
@@ -180,7 +212,7 @@ export function SetupPage() {
   if (step === "result" && handover) {
     return (
       <div className={s.page}>
-        <TopBar />
+        <TopBar brandTo="/handover" />
         <div className={s.form}>
           <div>
             <h1 className={s.h1}>{handover.title}</h1>
@@ -206,21 +238,55 @@ export function SetupPage() {
           </section>
 
           {/* 업무 목록 */}
-          {handover.tasks_status === "failed" ? (
-            <p className={s.error}>업무를 직접 적어 주세요.</p>
-          ) : (
-            <section className={s.group}>
-              <legend className={s.legend}>업무 목록 ({handover.tasks.length}개)</legend>
+          <section className={s.group}>
+            <legend className={s.legend}>
+              업무 목록 ({handover.tasks.length}개)
+            </legend>
+            {handover.tasks_status === "failed" && handover.tasks.length === 0 && (
+              <p className={s.hint}>문서에서 업무를 찾지 못했어요. 직접 추가해 주세요.</p>
+            )}
+            {handover.tasks.length > 0 && (
               <ul className={s.taskList}>
                 {handover.tasks.map((t: HandoverTask) => (
                   <li key={t.id} className={s.taskItem}>
                     <span className={s.taskOrder}>{t.order}</span>
-                    <span>{t.name}</span>
+                    <span className={s.taskName}>{t.name}</span>
+                    <button
+                      type="button"
+                      className={s.removeBtn}
+                      onClick={() => removeTask(t.id)}
+                      disabled={tasksMutation.isPending}
+                      aria-label={`${t.name} 삭제`}
+                    >
+                      ×
+                    </button>
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
+            )}
+            <div className={s.taskAddRow}>
+              <input
+                className={inputClass}
+                placeholder="업무 이름 (예: 민원 접수·처리)"
+                value={newTaskName}
+                onChange={(e) => setNewTaskName(e.target.value)}
+                onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                  if (e.key === "Enter") { e.preventDefault(); addTask(); }
+                }}
+                disabled={tasksMutation.isPending}
+                maxLength={60}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={addTask}
+                disabled={!newTaskName.trim() || tasksMutation.isPending}
+              >
+                {tasksMutation.isPending ? "저장 중…" : "추가"}
+              </Button>
+            </div>
+          </section>
 
           {/* 계획 조정 */}
           <section className={s.group}>
@@ -295,7 +361,7 @@ export function SetupPage() {
   // ── step === "setup" ──
   return (
     <div className={s.page}>
-      <TopBar />
+      <TopBar brandTo="/handover" />
       <form className={s.form} onSubmit={onSubmit} noValidate>
         <div>
           <h1 className={s.h1}>인수인계 시작하기</h1>

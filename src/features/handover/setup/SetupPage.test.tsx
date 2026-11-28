@@ -156,7 +156,7 @@ describe("시작 설정 화면", () => {
     expect(api.startHandover).toHaveBeenCalledWith("h1");
   });
 
-  it("tasks_status가 failed면 업무를 직접 적으라는 안내를 보여 준다", async () => {
+  it("tasks_status가 failed면 업무를 직접 추가하라는 안내와 입력 필드를 보여 준다", async () => {
     const api = fakeApi({
       createHandover: vi.fn(async () => makeHandover({ tasks_status: "failed", tasks: [] })),
     });
@@ -167,7 +167,8 @@ describe("시작 설정 화면", () => {
     fireEvent.change(screen.getByLabelText(/발령일/), { target: { value: minDate() } });
     fireEvent.click(screen.getByRole("button", { name: "문서 분석 시작" }));
 
-    expect(await screen.findByText("업무를 직접 적어 주세요.")).toBeInTheDocument();
+    expect(await screen.findByText("문서에서 업무를 찾지 못했어요. 직접 추가해 주세요.")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("업무 이름 (예: 민원 접수·처리)")).toBeInTheDocument();
   });
 
   it("failed 문서에 '읽지 못했어요'를 표시한다", async () => {
