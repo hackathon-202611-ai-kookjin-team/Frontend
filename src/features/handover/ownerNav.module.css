@@ -1,0 +1,39 @@
+/* 전임자 휴대폰 화면의 아래 탭 막대. 토큰은 shared/styles/global.css. */
+.nav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg);
+  box-shadow: 0 -1px 0 var(--gray-100);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-600);
+  text-decoration: none;
+  transition: color 0.15s var(--ease);
+}
+
+.tab[aria-current="page"] {
+  color: var(--blue);
+}
+
+.tab:focus-visible {
+  outline-offset: -3px;
+}
+
+/* 탭 막대에 가리지 않게 화면 아래에 둘 여백. */
+.spacer {
+  height: calc(56px + env(safe-area-inset-bottom, 0px));
+}
