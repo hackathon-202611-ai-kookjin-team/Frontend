@@ -61,8 +61,13 @@ describe("OwnerNav", () => {
 
   it("인수인계서 화면에서는 둘째 탭만 지금 화면이다(첫 탭은 end)", () => {
     renderAt("/handover/h1/document");
-    expect(screen.getByRole("link", { name: "인수인계서" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "오늘의 질문" })).not.toHaveAttribute("aria-current");
+    // 새 셸은 메뉴를 옆 메뉴와 아래 탭 두 곳에 그린다. 같은 이름의 링크가 모두 같아야 한다.
+    for (const link of screen.getAllByRole("link", { name: "인수인계서" })) {
+      expect(link).toHaveAttribute("aria-current", "page");
+    }
+    for (const link of screen.getAllByRole("link", { name: "오늘의 질문" })) {
+      expect(link).not.toHaveAttribute("aria-current");
+    }
   });
 });
 
