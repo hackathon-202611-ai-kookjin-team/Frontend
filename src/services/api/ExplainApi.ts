@@ -1,4 +1,5 @@
 import type {
+  HandoverQuestion,
   CreateHandoverInput,
   Handover,
   HandoverAnswerInput,
@@ -35,9 +36,15 @@ export interface HandoverApi {
   /** 시연: 다음 날로 넘기기. 시연용이 아니면 403 `DEMO_ONLY`. */
   nextHandoverDay(id: string): Promise<Handover>;
   getHandoverToday(id: string): Promise<HandoverToday>;
+  /** 질문 미루기·해당 없음(`POST …/questions/{qid}/skip`). `later`는 다음 날 맨 앞, `not_applicable`은 "해당 없음"으로 기록. */
+  skipHandoverQuestion(id: string, questionId: string, reason: "later" | "not_applicable"): Promise<HandoverQuestion>;
+  /** 더 하기: 오늘 몫을 다 끝낸 뒤 다음 날 질문 하나를 오늘로 당긴다(`POST …/questions/pull`). 409 `TODAY_NOT_DONE`·`NOTHING_TO_PULL`. */
+  pullHandoverQuestion(id: string): Promise<HandoverToday>;
   answerHandoverTurn(id: string, questionId: string, turnId: string, input: HandoverAnswerInput): Promise<HandoverAnswerResult>;
   /** 자라는 인수인계서(`GET …/document`). */
   getHandoverSheet(id: string): Promise<HandoverSheet>;
+  /** 다시 묻게 하기(`POST …/document/sentences/{sid}/reask`): 그 문장으로 꼬리질문을 만들어 오늘 몫 맨 앞에 넣는다. */
+  reaskHandoverSentence(id: string, sentenceId: string, note?: string): Promise<HandoverQuestion>;
   /** 문장 직접 고치기. 빈 글이면 서버가 문장을 지우고(204) null을 돌려준다. */
   editHandoverSentence(id: string, sentenceId: string, text: string): Promise<HandoverSentence | null>;
   /**

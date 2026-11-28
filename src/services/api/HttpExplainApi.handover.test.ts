@@ -297,3 +297,26 @@ describe("미디어 주소", () => {
     expect(api.handoverExportUrl("h1", "successor")).toBe("/api/handovers/h1/export.hwpx?token=suc-1");
   });
 });
+
+describe("질문 미루기·더 하기·다시 묻게 하기", () => {
+  it("전임자 토큰을 싣고 API.md §8 경로·본문으로 보낸다", async () => {
+    localStorage.setItem("seolmyeong.handoverToken.owner.h9", "own-9");
+    const calls: Array<[string, RequestInit | undefined]> = [];
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      calls.push([url, init]);
+      return new Response(JSON.stringify({ id: "q1" }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }) as unknown as typeof fetch;
+    const api = new HttpExplainApi("", fetchImpl);
+    await api.skipHandoverQuestion("h9", "q1", "later");
+    await api.pullHandoverQuestion("h9");
+    await api.reaskHandoverSentence("h9", "s3", "부서 이름이 틀렸어요");
+    expect(calls.map(([u, i]) => `${i?.method} ${u}`)).toEqual([
+      "POST /api/handovers/h9/questions/q1/skip",
+      "POST /api/handovers/h9/questions/pull",
+      "POST /api/handovers/h9/document/sentences/s3/reask",
+    ]);
+    expect(JSON.parse(String(calls[0]![1]!.body))).toEqual({ reason: "later" });
+    expect(JSON.parse(String(calls[2]![1]!.body))).toEqual({ note: "부서 이름이 틀렸어요" });
+    expect(new Headers(calls[1]![1]!.headers).get("X-Handover-Token")).toBe("own-9");
+  });
+});

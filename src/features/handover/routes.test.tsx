@@ -15,6 +15,7 @@ function Where() {
 function makeServices() {
   const api = {
     getHandover: vi.fn().mockResolvedValue({ id: "h1", progress: 0, tasks: [], plan: { questions_per_day: 4, total_questions: 10, answered: 0 } }),
+    getHandoverSheet: vi.fn().mockResolvedValue({ handover_id: "h1", today: "2026-11-28", progress: 0, approved_at: null, approval_notes: { gaps: 0, raw_sentences: 0, pii_check_sentences: 0, audio_pii_notice: true }, tasks: [] }),
     getHandoverToday: vi.fn().mockResolvedValue({ today: "2026-11-28", day_index: 1, estimated_minutes: 8, done: 0, total: 0, questions: [] }),
     handoverMediaUrl: vi.fn().mockReturnValue(""),
     getSuccessorSheet: vi.fn().mockResolvedValue(null),
@@ -32,7 +33,7 @@ function renderAt(path: string) {
       <ServicesProvider services={makeServices() as any}>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
-            <Route path="/handover/:handoverId" element={<HandoverTodayRoute />} />
+            <Route path="/handover/:handoverId/today" element={<HandoverTodayRoute />} />
             <Route path="/handover/:handoverId/document" element={<HandoverSheetRoute />} />
             <Route path="/handover/:handoverId/successor" element={<HandoverSuccessorRoute />} />
           </Routes>
@@ -48,26 +49,25 @@ afterEach(() => {
   clearHandoverTokenMemory();
 });
 
-describe("OwnerNav", () => {
-  it("오늘의 질문 화면에서는 첫 탭이 지금 화면이다", async () => {
-    renderAt("/handover/h1");
-    const today = await screen.findByRole("link", { name: "오늘의 질문" });
-    const sheet = await screen.findByRole("link", { name: "인수인계서" });
+describe("전임자 메뉴(셸)", () => {
+  it("오늘의 질문 화면에서는 오늘의 질문 메뉴만 지금 화면이다(홈은 end)", async () => {
+    renderAt("/handover/h1/today");
+    const today = await screen.findByRole("link", { name: /^오늘의 질문/ });
+    const sheet = screen.getByRole("link", { name: /^전체 보기/ });
+    const home = screen.getByRole("link", { name: "홈" });
     expect(today).toHaveAttribute("aria-current", "page");
     expect(sheet).not.toHaveAttribute("aria-current");
-    expect(today).toHaveAttribute("href", "/handover/h1");
+    expect(home).not.toHaveAttribute("aria-current");
+    expect(today).toHaveAttribute("href", "/handover/h1/today");
     expect(sheet).toHaveAttribute("href", "/handover/h1/document");
+    expect(home).toHaveAttribute("href", "/handover/h1");
   });
 
-  it("인수인계서 화면에서는 둘째 탭만 지금 화면이다(첫 탭은 end)", () => {
+  it("인수인계서 화면에서는 전체 보기만 지금 화면이다", () => {
     renderAt("/handover/h1/document");
-    // 새 셸은 메뉴를 옆 메뉴와 아래 탭 두 곳에 그린다. 같은 이름의 링크가 모두 같아야 한다.
-    for (const link of screen.getAllByRole("link", { name: "인수인계서" })) {
-      expect(link).toHaveAttribute("aria-current", "page");
-    }
-    for (const link of screen.getAllByRole("link", { name: "오늘의 질문" })) {
-      expect(link).not.toHaveAttribute("aria-current");
-    }
+    expect(screen.getByRole("link", { name: /^전체 보기/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /^오늘의 질문/ })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "홈" })).not.toHaveAttribute("aria-current");
   });
 });
 
