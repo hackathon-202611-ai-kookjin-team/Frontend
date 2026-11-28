@@ -6,6 +6,7 @@ import { openMicrophone, MediaRecorderAudioRecorder } from "@/services/media/bro
 import { handoverErrorMessage } from "@/domain/handoverErrors";
 import { ApiError } from "@/services/api/ExplainApi";
 import type { HandoverQuestion, HandoverTurn, HandoverAnswerResult } from "@/domain/types";
+import { AnchorHighlight } from "../AnchorHighlight";
 import { DemoNextDay } from "../DemoNextDay";
 import { OwnerNav } from "../OwnerNav";
 import s from "./today.module.css";
@@ -172,8 +173,8 @@ function QuestionCard({
     if (state.kind !== "recording") return;
     transcriberRef.current?.stop();
     transcriberRef.current = null;
-    state.stream.getTracks().forEach((t) => t.stop());
     const { blob, durationSec } = await state.recorder.stop();
+    state.stream.getTracks().forEach((t) => t.stop());
     const attemptId = crypto.randomUUID();
     setState({ kind: "sending", blob, durationSec, attemptId });
     await sendAnswer({ blob, duration_sec: durationSec, attempt_id: attemptId });
@@ -206,10 +207,11 @@ function QuestionCard({
     >
       {/* 문서 짚기 */}
       {currentTurn && question.anchor && (
-        <div className={s.anchor}>
-          <div className={s.anchorLabel}>{question.anchor.label}</div>
-          <div className={s.anchorExcerpt}>{question.anchor.excerpt}</div>
-        </div>
+        <AnchorHighlight
+          handoverId={handoverId}
+          anchor={question.anchor}
+          className={s.anchorImg}
+        />
       )}
 
       {/* 질문 글 */}
