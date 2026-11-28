@@ -86,6 +86,6 @@ describe("withHandoverTokenQuery", () => {
   });
 
   it("다른 이름의 *_token 쿼리는 token으로 보지 않는다", () => {
-    expect(withHandoverTokenQuery("/api/x?professor_token=p", "t")).toBe("/api/x?professor_token=p&token=t");
+    expect(withHandoverTokenQuery("/api/x?other_token=p", "t")).toBe("/api/x?other_token=p&token=t");
   });
 });

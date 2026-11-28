@@ -31,8 +31,7 @@ const handover = (over: Partial<Handover> = {}): Handover => ({
 
 function setup(response: () => Response = () => jsonResponse(handover())) {
   const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => response());
-  // 교수 토큰은 없는 기기로 둔다(넘겨줘 헤더만 본다).
-  const api = new HttpExplainApi("", fetchImpl, () => null);
+  const api = new HttpExplainApi("", fetchImpl);
   const call = (i = 0) => {
     const [url, init] = fetchImpl.mock.calls[i]!;
     return { url: String(url), init: init ?? {}, headers: new Headers(init?.headers) };
@@ -287,7 +286,7 @@ describe("미디어 주소", () => {
   });
 
   it("baseUrl을 앞에 붙이고, 외부 주소에는 토큰을 보내지 않는다", () => {
-    const api = new HttpExplainApi("https://api.example.test", vi.fn<typeof fetch>(), () => null);
+    const api = new HttpExplainApi("https://api.example.test", vi.fn<typeof fetch>());
     expect(api.handoverMediaUrl("h1", "/api/handovers/h1/answers/a1/audio")).toBe("https://api.example.test/api/handovers/h1/answers/a1/audio?token=own-1");
     expect(api.handoverMediaUrl("h1", "https://cdn.example.test/a.mp3")).toBe("https://cdn.example.test/a.mp3");
   });

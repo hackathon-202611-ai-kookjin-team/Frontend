@@ -4,13 +4,13 @@ export function NotFound() {
   return (
     <ErrorState
       title="찾을 수 없는 주소예요"
-      message="링크가 잘못됐을 수 있어요. 학생이라면 교수님께 받은 링크를 다시 열어 주세요."
-      action={<ButtonLink to="/">현황으로</ButtonLink>}
+      message="링크가 잘못됐을 수 있어요. 받은 링크를 다시 열어 주세요."
+      action={<ButtonLink to="/handover">처음으로</ButtonLink>}
     />
   );
 }
 
-/** 화면이 예외로 깨졌을 때. 응시 중이었다면 새로고침하면 서버에 저장된 곳부터 이어진다. */
+/** 화면이 예외로 깨졌을 때. 답은 서버에 저장돼 있어서 새로고침하면 멈춘 곳부터 이어진다. */
 export function RouteError() {
   return (
     <ErrorState

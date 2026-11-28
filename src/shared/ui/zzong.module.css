@@ -241,7 +241,7 @@
   transform: scaleY(0.2);
 }
 
-/* ── 들을 때(listen): 귀가 쫑긋. 학생 목소리가 클수록 더 곧게, 더 길게 선다 ── */
+/* ── 들을 때(listen): 귀가 쫑긋. 목소리가 클수록 더 곧게, 더 길게 선다 ── */
 .zz_listen .ear {
   transform: rotate(calc(0.5deg + var(--lv) * 1.5deg)) scaleY(calc(1.03 + var(--lv) * 0.1));
   transition-duration: 0.14s;
