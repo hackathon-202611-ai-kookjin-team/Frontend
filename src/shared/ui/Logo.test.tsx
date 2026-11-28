@@ -28,7 +28,7 @@ describe("LogoMark", () => {
 });
 
 describe("LogoLockup", () => {
-  it("심볼 SVG와 '넘겨줘' 텍스트를 포함한다", () => {
+  it("심볼 SVG와 'IT다' 텍스트를 포함한다", () => {
     const { container } = render(<LogoLockup />);
     const svg = container.querySelector("svg");
     expect(svg).not.toBeNull();
@@ -36,18 +36,18 @@ describe("LogoLockup", () => {
     expect(container.querySelectorAll("img, image")).toHaveLength(0);
   });
 
-  it("이름은 글자로 남는다: 읽히는 말이 '넘겨줘'다", () => {
+  it("이름은 글자로 남는다: 읽히는 말이 'IT다'다", () => {
     const { container } = render(
       <a href="/">
         <LogoLockup />
       </a>,
     );
-    expect(container.textContent).toContain("넘겨줘");
+    expect(container.textContent).toContain("IT다");
   });
 
   it("aria-label로 접근성 이름을 제공한다", () => {
     const { container } = render(<LogoLockup />);
     const wrapper = container.firstElementChild;
-    expect(wrapper?.getAttribute("aria-label")).toBe("넘겨줘");
+    expect(wrapper?.getAttribute("aria-label")).toBe("IT다");
   });
 });

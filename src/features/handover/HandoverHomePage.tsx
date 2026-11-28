@@ -31,7 +31,7 @@ export function HandoverHomePage() {
     <div className="screen" id="screen">
       <div id="app" className="ob">
         <header className="ob-top">
-          <Link className="brand" to="/handover" aria-label="넘겨줘 처음으로"><BrandLogo /><b>넘겨줘</b></Link>
+          <Link className="brand" to="/handover" aria-label="IT다 처음으로"><BrandLogo /><b>IT다</b></Link>
           <nav className="seg" aria-label="누구의 화면">
             <Link to="/handover" aria-current="page">전임자</Link>
             <a href="#successor" onClick={(e) => { e.preventDefault(); void openDemo("successor"); }}>후임자</a>

@@ -48,7 +48,7 @@ const hrefs = (name: string | RegExp) => screen.getAllByRole("link", { name }).m
 describe("HandoverShell 링크", () => {
   it("후임자 화면의 로고·메뉴는 전임자 화면이 아니라 후임자 화면으로 가고, 전임자 API를 부르지 않는다", async () => {
     const api = renderShell("/handover/h1/successor", "successor");
-    expect(hrefs("넘겨줘 처음으로")).toEqual(["/handover/h1/successor", "/handover/h1/successor"]);
+    expect(hrefs("IT다 처음으로")).toEqual(["/handover/h1/successor", "/handover/h1/successor"]);
     expect(hrefs("인수인계서")).toEqual(["/handover/h1/successor"]);
     expect(hrefs(/내가 물어본 것/)).toEqual(["/handover/h1/successor/asked"]);
     expect(hrefs("후임자")).toEqual(["/handover/h1/successor"]);
@@ -67,7 +67,7 @@ describe("HandoverShell 링크", () => {
 
   it("전임자 화면의 로고·메뉴는 시안 메뉴대로 전임자 화면으로 간다", () => {
     renderShell("/handover/h1", "owner");
-    expect(hrefs("넘겨줘 처음으로")).toEqual(["/handover/h1", "/handover/h1"]);
+    expect(hrefs("IT다 처음으로")).toEqual(["/handover/h1", "/handover/h1"]);
     const nav = within(screen.getByRole("navigation"));
     expect(nav.getAllByRole("link").map((a) => [a.textContent?.replace(/\d+%?$/, ""), a.getAttribute("href")])).toEqual([
       ["홈", "/handover/h1"],
