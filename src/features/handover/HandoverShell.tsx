@@ -29,13 +29,16 @@ export function HandoverShell({ children, role = "owner" }: Props) {
   const pageName = getPageName(location.pathname, handoverId);
 
   const base = handoverId ? `/handover/${encodeURIComponent(handoverId)}` : "/handover";
+  // 후임자는 전임자 화면(`base`)을 열 수 없다(전임자 토큰이 없다). 후임자 쪽 홈·메뉴는 모두 후임자 화면으로 간다.
+  const successorHome = handoverId ? `${base}/successor` : "/handover";
+  const home = role === "successor" ? successorHome : base;
 
   return (
     <div className={s.screen} id="screen">
       <div className={`${s.shell} ${drawerOpen ? s.navOpen : ""}`}>
         {/* ── 사이드메뉴 (넓은) / 서랍 (좁은) ── */}
         <aside className={s.side} aria-label="메뉴">
-          <NavLink to={base} className={s.brand} aria-label="넘겨줘 홈">
+          <NavLink to={home} className={s.brand} aria-label="넘겨줘 홈">
             <LogoLockup onDark />
           </NavLink>
 
@@ -44,7 +47,7 @@ export function HandoverShell({ children, role = "owner" }: Props) {
             <NavLink to={base} className={({ isActive }) => `${s.roleTab} ${isActive && role === "owner" ? s.roleActive : ""}`}>
               전임자
             </NavLink>
-            <NavLink to={handoverId ? `${base}/successor` : "#"} className={({ isActive }) => `${s.roleTab} ${isActive && role === "successor" ? s.roleActive : ""}`}>
+            <NavLink to={handoverId ? successorHome : "#"} className={({ isActive }) => `${s.roleTab} ${isActive && role === "successor" ? s.roleActive : ""}`}>
               후임자
             </NavLink>
           </div>
@@ -52,7 +55,7 @@ export function HandoverShell({ children, role = "owner" }: Props) {
           {role === "owner" ? (
             <OwnerMenu base={base} />
           ) : (
-            <SuccessorMenu base={base} />
+            <SuccessorMenu home={successorHome} />
           )}
 
           {/* 하단 고정 */}
@@ -71,7 +74,7 @@ export function HandoverShell({ children, role = "owner" }: Props) {
           <button type="button" className={s.menuBtn} onClick={() => setDrawerOpen((v) => !v)} aria-label="메뉴 열기" aria-expanded={drawerOpen}>
             <MenuIcon />
           </button>
-          <NavLink to={base} className={s.mobileBrand} aria-label="넘겨줘 홈">
+          <NavLink to={home} className={s.mobileBrand} aria-label="넘겨줘 홈">
             <LogoLockup onDark height={22} />
           </NavLink>
           <span className={s.mobilePage}>{pageName}</span>
@@ -86,7 +89,7 @@ export function HandoverShell({ children, role = "owner" }: Props) {
         {role === "owner" ? (
           <OwnerTabBar base={base} />
         ) : (
-          <SuccessorTabBar base={base} />
+          <SuccessorTabBar home={successorHome} />
         )}
       </div>
 
@@ -110,10 +113,10 @@ function OwnerMenu({ base }: { base: string }) {
   );
 }
 
-function SuccessorMenu({ base }: { base: string }) {
+function SuccessorMenu({ home }: { home: string }) {
   return (
     <nav className={s.nav}>
-      <NavLink to={base} className={s.navItem}>
+      <NavLink to={home} className={s.navItem}>
         <DocIcon /> 인수인계서
       </NavLink>
     </nav>
@@ -133,10 +136,10 @@ function OwnerTabBar({ base }: { base: string }) {
   );
 }
 
-function SuccessorTabBar({ base }: { base: string }) {
+function SuccessorTabBar({ home }: { home: string }) {
   return (
     <nav className={s.tabbar} aria-label="하단 탭">
-      <NavLink to={base} className={s.tab}>
+      <NavLink to={home} className={s.tab}>
         <DocIcon /><span>인수인계서</span>
       </NavLink>
     </nav>
