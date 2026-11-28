@@ -6,11 +6,11 @@
  */
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { useHandoverApi } from "@/services/ServicesContext";
+import { useApi } from "@/services/ServicesContext";
 import { loadHandoverToken } from "@/services/api/handoverToken";
 
 export function HandoverDemoPage() {
-  const api = useHandoverApi();
+  const api = useApi();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export function HandoverDemoPage() {
     setLoading(true);
     setError(null);
     try {
-      const h = await api.seedHandover(reset);
+      const h = await api.seedHandoverDemo(reset);
       void navigate(`/handover/${h.id}`);
     } catch (e) {
       const code = (e as { code?: string } | null)?.code ?? "";

@@ -14,6 +14,7 @@ interface Props {
   className?: string;
 }
 
+/**
  * 인수인계 문서의 한 쪽을 그리고, 앵커 box 위치에 하이라이트 상자를 올린다.
  * box가 null이면 발췌(excerpt)만 보여 준다.
  */

@@ -1,27 +1,27 @@
 /** 전임자 화면 (시작 설정 → 오늘의 질문 → 인수인계서). #4·#5·#6이 여기에 붙는다. */
 import { useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useHandoverApi } from "@/services/ServicesContext";
+import { useApi } from "@/services/ServicesContext";
 import { loadHandoverToken } from "@/services/api/handoverToken";
 import { handoverErrorMessage } from "@/domain/handoverErrors";
 
 export function HandoverPage() {
   const { handoverId } = useParams<{ handoverId: string }>();
   const id = handoverId ?? "";
-  const api = useHandoverApi();
+  const api = useApi();
   const qc = useQueryClient();
 
   const ownerToken = id ? (loadHandoverToken(id, "owner") ?? "") : "";
 
   const handover = useQuery({
     queryKey: ["handover", id],
-    queryFn: () => api.getHandover(id, ownerToken),
+    queryFn: () => api.getHandover(id),
     enabled: !!id && !!ownerToken,
     retry: 1,
   });
 
   const nextDay = useMutation({
-    mutationFn: () => api.nextDay(id, ownerToken),
+    mutationFn: () => api.nextHandoverDay(id),
     onSuccess: (h) => {
       void qc.setQueryData(["handover", id], h);
       void qc.invalidateQueries({ queryKey: ["handover-today", id] });
@@ -43,10 +43,7 @@ export function HandoverPage() {
   }
 
   if (handover.isError) {
-    const msg = handoverErrorMessage(
-      (handover.error as { code?: string } | null)?.code ?? "",
-      "인수인계를 불러오지 못했어요.",
-    );
+    const msg = handoverErrorMessage(handover.error);
     return (
       <div data-page="handover" data-id={id}>
         <p>{msg}</p>
@@ -66,7 +63,7 @@ export function HandoverPage() {
           phase={h.phase}
           dayIndex={h.day_index}
           loading={nextDay.isPending}
-          error={nextDay.isError ? handoverErrorMessage((nextDay.error as { code?: string } | null)?.code ?? "", "다음 날로 넘기지 못했어요.") : null}
+          error={nextDay.isError ? handoverErrorMessage(nextDay.error) : null}
           onNextDay={() => nextDay.mutate()}
         />
       )}
