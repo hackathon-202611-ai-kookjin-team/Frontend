@@ -166,6 +166,9 @@
   align-items: center;
   justify-content: center;
   transition: color 150ms;
+  background: none;
+  border: none;
+  padding: 0;
 }
 .dateIconBtn:hover { color: var(--nv-pri); }
 .dateIconBtn svg { width: 20px; height: 20px; }
