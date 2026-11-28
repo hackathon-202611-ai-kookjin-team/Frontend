@@ -21,6 +21,7 @@ import s from "./setup.module.css";
 
 type WizardStep = 1 | 2 | 3 | 4;
 type ApiStep = "idle" | "uploading" | "done";
+type Role = "전임자" | "후임자";
 
 interface FileEntry {
   file: File;
@@ -76,6 +77,7 @@ export function SetupPage() {
   const api = useApi();
   const navigate = useNavigate();
 
+  const [role, setRole] = useState<Role>("전임자");
   const [wizardStep, setWizardStep] = useState<WizardStep>(1);
   const [apiStep, setApiStep] = useState<ApiStep>("idle");
   const [handover, setHandover] = useState<Handover | null>(null);
@@ -233,6 +235,38 @@ export function SetupPage() {
     setWizardStep(2);
   }
 
+  // ── 후임자 대기 화면 ──
+  if (role === "후임자") {
+    return (
+      <div className={s.page}>
+        <header className={s.topbar}>
+          <LogoLockup height={22} onDark />
+          <div className={s.roleTabs}>
+            <button type="button" className={s.roleTab} onClick={() => setRole("전임자")}>전임자</button>
+            <button type="button" className={`${s.roleTab} ${s.roleTabActive}`}>후임자</button>
+          </div>
+        </header>
+        <div className={s.successorWait}>
+          <div className={s.successorCard}>
+            <h2 className={s.successorTitle}>아직 전임자가 정리하고 계세요</h2>
+            <p className={s.successorDesc}>
+              전임자가 인수인계서를 넘겨 주시면 여기서 볼 수 있어요.
+              넘겨받으면 바로 읽고 물어볼 수 있어요.
+            </p>
+            <button
+              type="button"
+              className={s.successorBtn}
+              onClick={() => setRole("전임자")}
+            >
+              전임자 화면으로 가 볼게요
+            </button>
+            <p className={s.successorHint}>시연: 전임자 화면에서 "후임자에게 넘기기"를 눌러 주세요.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // ── 로딩 ──
   if (apiStep === "uploading") {
     return (
@@ -254,8 +288,8 @@ export function SetupPage() {
     <header className={s.topbar}>
       <LogoLockup height={22} onDark />
       <div className={s.roleTabs}>
-        <span className={`${s.roleTab} ${s.roleTabActive}`}>전임자</span>
-        <span className={s.roleTab}>후임자</span>
+        <button type="button" className={`${s.roleTab} ${s.roleTabActive}`}>전임자</button>
+        <button type="button" className={s.roleTab} onClick={() => setRole("후임자")}>후임자</button>
       </div>
     </header>
   );
