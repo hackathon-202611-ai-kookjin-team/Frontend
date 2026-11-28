@@ -83,10 +83,29 @@ const minDate = () => {
   return d.toISOString().slice(0, 10);
 };
 
+/** 1단계 필드를 채우고 2단계로 이동 */
+async function fillStep1AndNext() {
+  await userEvent.type(screen.getByPlaceholderText("예: 복지 담당 주무관"), "복지 담당 주무관");
+  await userEvent.type(screen.getByPlaceholderText("예: 김국진"), "김국진");
+  fireEvent.change(screen.getByLabelText(/발령일/), { target: { value: minDate() } });
+  fireEvent.click(screen.getByRole("button", { name: /다음.*업무 문서/ }));
+}
+
+/** 2단계에서 업로드(문서 없이) → 3단계 대기 */
+async function goUploadAndWaitStep3() {
+  fireEvent.click(screen.getByRole("button", { name: /문서 없이 계속하기/ }));
+  await screen.findByText("업무 목록 (2개)");
+}
+
+/** 3단계 → 4단계 이동 */
+function goStep4() {
+  fireEvent.click(screen.getByRole("button", { name: /다음.*여쭤볼 계획/ }));
+}
+
 describe("시작 설정 화면", () => {
   it("제목·이름·발령일 없이 제출하면 오류를 보여 준다", async () => {
     renderPage(fakeApi());
-    fireEvent.click(screen.getByRole("button", { name: "문서 분석 시작" }));
+    fireEvent.click(screen.getByRole("button", { name: /다음.*업무 문서/ }));
     expect(await screen.findByText("자리 이름을 입력해 주세요.")).toBeInTheDocument();
     expect(screen.getByText("전임자 이름을 입력해 주세요.")).toBeInTheDocument();
     expect(screen.getByText("발령일을 골라 주세요.")).toBeInTheDocument();
@@ -96,13 +115,9 @@ describe("시작 설정 화면", () => {
     const api = fakeApi();
     renderPage(api);
 
-    await userEvent.type(screen.getByPlaceholderText("예: 복지 담당 주무관"), "복지 담당 주무관");
-    await userEvent.type(screen.getByPlaceholderText("예: 김국진"), "김국진");
-    fireEvent.change(screen.getByLabelText(/발령일/), { target: { value: minDate() } });
+    await fillStep1AndNext();
+    await goUploadAndWaitStep3();
 
-    fireEvent.click(screen.getByRole("button", { name: "문서 분석 시작" }));
-
-    expect(await screen.findByText("업무 목록 (2개)")).toBeInTheDocument();
     expect(screen.getByText("민원 처리")).toBeInTheDocument();
     expect(api.createHandover).toHaveBeenCalledOnce();
   });
@@ -118,7 +133,11 @@ describe("시작 설정 화면", () => {
     await userEvent.type(screen.getByPlaceholderText("예: 복지 담당 주무관"), "자리");
     await userEvent.type(screen.getByPlaceholderText("예: 김국진"), "이름");
     fireEvent.change(screen.getByLabelText(/발령일/), { target: { value: minDate() } });
-    fireEvent.click(screen.getByRole("button", { name: "문서 분석 시작" }));
+    fireEvent.click(screen.getByRole("button", { name: /다음.*업무 문서/ }));
+
+    // 2단계로 이동 후 업로드
+    await screen.findByRole("button", { name: /문서 없이 계속하기/ });
+    fireEvent.click(screen.getByRole("button", { name: /문서 없이 계속하기/ }));
 
     expect(
       await screen.findByText("발령일은 오늘부터 4일 뒤 이후로 골라 주세요.")
@@ -129,13 +148,11 @@ describe("시작 설정 화면", () => {
     const api = fakeApi();
     renderPage(api);
 
-    await userEvent.type(screen.getByPlaceholderText("예: 복지 담당 주무관"), "자리");
-    await userEvent.type(screen.getByPlaceholderText("예: 김국진"), "이름");
-    fireEvent.change(screen.getByLabelText(/발령일/), { target: { value: minDate() } });
-    fireEvent.click(screen.getByRole("button", { name: "문서 분석 시작" }));
+    await fillStep1AndNext();
+    await goUploadAndWaitStep3();
+    goStep4();
 
-    await screen.findByText("업무 목록 (2개)");
-
+    await screen.findByLabelText("하루 질문 수 늘리기");
     fireEvent.click(screen.getByLabelText("하루 질문 수 늘리기"));
     fireEvent.click(screen.getByRole("button", { name: "적용" }));
 
@@ -146,13 +163,12 @@ describe("시작 설정 화면", () => {
     const api = fakeApi();
     renderPage(api);
 
-    await userEvent.type(screen.getByPlaceholderText("예: 복지 담당 주무관"), "자리");
-    await userEvent.type(screen.getByPlaceholderText("예: 김국진"), "이름");
-    fireEvent.change(screen.getByLabelText(/발령일/), { target: { value: minDate() } });
-    fireEvent.click(screen.getByRole("button", { name: "문서 분석 시작" }));
+    await fillStep1AndNext();
+    await goUploadAndWaitStep3();
+    goStep4();
 
-    await screen.findByText("업무 목록 (2개)");
-    fireEvent.click(screen.getByRole("button", { name: "시작" }));
+    await screen.findByRole("button", { name: "인수인계 시작하기" });
+    fireEvent.click(screen.getByRole("button", { name: "인수인계 시작하기" }));
 
     expect(await screen.findByText("인터뷰 화면")).toBeInTheDocument();
     expect(api.startHandover).toHaveBeenCalledWith("h1");
@@ -164,10 +180,8 @@ describe("시작 설정 화면", () => {
     });
     renderPage(api);
 
-    await userEvent.type(screen.getByPlaceholderText("예: 복지 담당 주무관"), "자리");
-    await userEvent.type(screen.getByPlaceholderText("예: 김국진"), "이름");
-    fireEvent.change(screen.getByLabelText(/발령일/), { target: { value: minDate() } });
-    fireEvent.click(screen.getByRole("button", { name: "문서 분석 시작" }));
+    await fillStep1AndNext();
+    fireEvent.click(screen.getByRole("button", { name: /문서 없이 계속하기/ }));
 
     expect(await screen.findByText("문서에서 업무를 찾지 못했어요. 직접 추가해 주세요.")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("업무 이름 (예: 민원 접수·처리)")).toBeInTheDocument();
@@ -183,10 +197,8 @@ describe("시작 설정 화면", () => {
     });
     renderPage(api);
 
-    await userEvent.type(screen.getByPlaceholderText("예: 복지 담당 주무관"), "자리");
-    await userEvent.type(screen.getByPlaceholderText("예: 김국진"), "이름");
-    fireEvent.change(screen.getByLabelText(/발령일/), { target: { value: minDate() } });
-    fireEvent.click(screen.getByRole("button", { name: "문서 분석 시작" }));
+    await fillStep1AndNext();
+    fireEvent.click(screen.getByRole("button", { name: /문서 없이 계속하기/ }));
 
     expect(await screen.findByText("읽지 못했어요")).toBeInTheDocument();
   });
