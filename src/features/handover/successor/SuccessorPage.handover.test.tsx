@@ -13,12 +13,17 @@ import { SuccessorPage } from "./SuccessorPage";
 function makeSheet(overrides: Partial<HandoverSuccessorSheet> = {}): HandoverSuccessorSheet {
   return {
     handover_id: "h1",
+    today: "2026-11-28",
+    progress: 0,
+    approved_at: null,
     tasks: [
       {
         task_id: "t1",
         name: "민원 처리",
+        progress: 0,
+        gaps: [],
         sections: {
-          procedure: [{ id: "s1", text: "민원을 접수한다.", edited: false, raw: false, changed_after_approval: false }],
+          procedure: [{ id: "s1", text: "민원을 접수한다.", edited: false, raw: false, changed_after_approval: false, masked: false, pii_check: false, added_on: "2026-11-28", is_new_today: false, basis: [] }],
           exceptions: [],
           people: [],
           schedule: [],
@@ -53,8 +58,8 @@ function makeForwarded(): HandoverAskResult {
 
 function makeAsked(): HandoverAsked[] {
   return [
-    { question_id: "q1", question: "현장조사 담당자는?", status: "pending" },
-    { question_id: "q2", question: "예산 처리 절차는?", status: "answered" },
+    { question_id: "q1", question: "현장조사 담당자는?", status: "pending", asked_at: "2026-11-28T00:00:00Z" },
+    { question_id: "q2", question: "예산 처리 절차는?", status: "answered", asked_at: "2026-11-28T00:00:00Z" },
   ];
 }
 
