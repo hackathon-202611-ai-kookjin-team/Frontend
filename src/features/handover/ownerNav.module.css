@@ -95,6 +95,13 @@
   opacity: 0.9;
   flex: none;
 }
+.navLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .navLink:hover {
   background: var(--side-2);
   color: #fff;
@@ -103,6 +110,23 @@
   background: var(--side-act) !important;
   color: #fff !important;
   font-weight: 600;
+}
+
+/* ── 뱃지 ── */
+.badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--sun);
+  color: var(--sun-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* ── 하단 진행률 ── */
@@ -138,6 +162,33 @@
   font-size: 12px;
   line-height: 1.55;
   color: var(--side-mute);
+}
+
+/* ── 후임자에게 넘기기 버튼 ── */
+.handoverBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: var(--sun);
+  color: var(--sun-ink);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  transition: filter 150ms var(--ease), transform 80ms var(--ease);
+  cursor: pointer;
+}
+.handoverBtn:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+.handoverBtn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.handoverBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* ── 모바일 상단 바 ── */
