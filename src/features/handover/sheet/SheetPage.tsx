@@ -332,7 +332,7 @@ function Modal({ children, onClose, center }: { children: ReactNode; onClose: ()
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <div className="modal-bg" onClick={onClose}>
+    <div className="modal-bg" id="modal" onClick={onClose}>
       <div
         ref={ref}
         className="modal"
@@ -484,6 +484,14 @@ function SentenceRow({
     <div
       className={wrapCls}
       data-sid={sentence.id}
+      id={`sent-${sentence.id}`}
+      ref={(el) => {
+        // 홈의 "최근에 채워진 문장"에서 #sent-<id>로 넘어오면 그 문장으로 한 번 내려간다.
+        if (el && !el.dataset.jumped && window.location.hash === `#sent-${sentence.id}`) {
+          el.dataset.jumped = "1";
+          el.scrollIntoView?.({ block: "center" });
+        }
+      }}
       style={voiceSelected ? { boxShadow: "inset 0 0 0 2px var(--pri)" } : undefined}
     >
       <button
