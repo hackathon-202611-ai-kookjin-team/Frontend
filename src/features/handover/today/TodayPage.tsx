@@ -20,6 +20,12 @@ import s from "./today.module.css";
  * 오늘의 질문(#5). HandoverShell 안에 그린다(바깥 메뉴는 셸이 그린다).
  * 시안 vToday·qCard를 그대로 옮겼다: 문서 짚기 → 읽어 주기 → 말로 답하기 → 꼬리질문 → 인수인계서에 N문장 늘었어요 → 오늘 끝.
  */
+/**
+ * 더 하기(`POST …/questions/pull`)는 `API.md` §8에 있지만 백엔드에 아직 경로가 없어 404가 난다(2026-11-29 확인).
+ * 백엔드에 생기면 true로 바꾸고 아래 건너뛴 테스트 두 개를 되살린다.
+ */
+const CAN_PULL_MORE: boolean = false;
+
 export function TodayPage({ handoverId }: { handoverId: string }) {
   const api = useApi();
   const qc = useQueryClient();
@@ -168,9 +174,11 @@ export function TodayPage({ handoverId }: { handoverId: string }) {
             <b>오늘은 여기까지예요. 고마워요!</b> 덕분에 후임자가 한 가지 덜 헤매겠어요.
           </span>
           <div className="row">
-            <button type="button" className="btn soft small" onClick={() => void pull()} disabled={pulling}>
-              {pulling ? "가져오는 중…" : "하나 더 답할게요"}
-            </button>
+            {CAN_PULL_MORE && (
+              <button type="button" className="btn soft small" onClick={() => void pull()} disabled={pulling}>
+                {pulling ? "가져오는 중…" : "하나 더 답할게요"}
+              </button>
+            )}
             <Link className="btn line small" to={`/handover/${handoverId}/document`}>
               인수인계서 보기
             </Link>
