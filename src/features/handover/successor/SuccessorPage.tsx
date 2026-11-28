@@ -5,6 +5,7 @@ import { handoverErrorMessage } from "@/domain/handoverErrors";
 import { ApiError } from "@/services/api/ExplainApi";
 import type { HandoverAskResult, HandoverAsked, HandoverSuccessorSheet } from "@/domain/types";
 import { HwpxDownloadButton } from "../HwpxDownloadButton";
+import { OwnerShell } from "../OwnerNav";
 import s from "./successor.module.css";
 
 const SECTION_LABEL: Record<string, string> = {
@@ -68,93 +69,89 @@ export function SuccessorPage({ handoverId }: Props) {
   const notApprovedYet = sheet.isError && sheet.error instanceof ApiError && sheet.error.code === "NOT_APPROVED_YET";
 
   return (
-    <div className={s.page}>
-      {/* 헤더 */}
-      <header className={s.header}>
-        <div className={s.headerLeft}>
-          <a href="/handover" className={s.logo}>넘겨줘</a>
-          {sheetData && (
-            <div className={s.headerMeta}>
-              <strong className={s.title}>{sheetData.tasks[0]?.name ?? "인수인계서"}</strong>
-            </div>
-          )}
-        </div>
-        <div className={s.headerRight}>
-          <HwpxDownloadButton
-            handoverId={handoverId}
-            role="successor"
-            visible={!notApprovedYet && !!sheetData}
-          />
-          <button
-            className={[s.tabBtn, tab === "sheet" ? s.tabBtnActive : ""].join(" ")}
-            onClick={() => setTab("sheet")}
-          >
-            인수인계서 읽기
-          </button>
-          <button
-            className={[s.tabBtn, tab === "ask" ? s.tabBtnActive : ""].join(" ")}
-            onClick={() => setTab("ask")}
-          >
-            물어보기
-          </button>
-        </div>
-      </header>
-
-      {/* 본문 */}
-      <div className={s.body}>
-        {/* 왼쪽: 인수인계서 또는 채팅 */}
-        <main className={s.main}>
-          {tab === "sheet" ? (
-            <SheetPanel
-              sheet={sheetData ?? null}
-              loading={sheet.isLoading}
-              notApproved={notApprovedYet}
-              error={sheet.isError && !notApprovedYet ? handoverErrorMessage(sheet.error) : null}
-              highlightIds={lastResult?.sentences ?? []}
-              sentenceRefs={sentenceRefs.current}
-            />
-          ) : (
-            <AskPanel
-              result={lastResult}
-              lastQuestion={lastQuestion}
-              isPending={ask.isPending}
-              error={ask.isError ? handoverErrorMessage(ask.error) : null}
+    <OwnerShell handoverId={handoverId} role="successor" title={sheetData?.tasks[0]?.name}>
+      <div className={s.page}>
+        {/* 탭 헤더 */}
+        <div className={s.tabBar}>
+          <div className={s.tabBarLeft}>
+            <HwpxDownloadButton
               handoverId={handoverId}
-              api={api}
-              question={question}
-              setQuestion={setQuestion}
-              inputRef={inputRef}
-              onAsk={handleAsk}
-              onScrollToSentence={handleScrollToSentence}
+              role="successor"
+              visible={!notApprovedYet && !!sheetData}
             />
-          )}
-        </main>
+          </div>
+          <div className={s.tabBarRight}>
+            <button
+              className={[s.tabBtn, tab === "sheet" ? s.tabBtnActive : ""].join(" ")}
+              onClick={() => setTab("sheet")}
+            >
+              인수인계서 읽기
+            </button>
+            <button
+              className={[s.tabBtn, tab === "ask" ? s.tabBtnActive : ""].join(" ")}
+              onClick={() => setTab("ask")}
+            >
+              물어보기
+            </button>
+          </div>
+        </div>
 
-        {/* 오른쪽: 반대 패널 */}
-        <aside className={s.aside}>
-          {tab === "sheet" ? (
-            <AskPanel
-              result={lastResult}
-              lastQuestion={lastQuestion}
-              isPending={ask.isPending}
-              error={ask.isError ? handoverErrorMessage(ask.error) : null}
-              handoverId={handoverId}
-              api={api}
-              question={question}
-              setQuestion={setQuestion}
-              inputRef={inputRef}
-              onAsk={handleAsk}
-              onScrollToSentence={handleScrollToSentence}
-            />
-          ) : (
-            <AskedPanel
-              items={asked.data ?? []}
-              onReask={(q) => { setQuestion(q); setTab("ask"); }}
-            />
-          )}
-        </aside>
+        {/* 본문 */}
+        <div className={s.body}>
+          {/* 왼쪽: 인수인계서 또는 채팅 */}
+          <main className={s.main}>
+            {tab === "sheet" ? (
+              <SheetPanel
+                sheet={sheetData ?? null}
+                loading={sheet.isLoading}
+                notApproved={notApprovedYet}
+                error={sheet.isError && !notApprovedYet ? handoverErrorMessage(sheet.error) : null}
+                highlightIds={lastResult?.sentences ?? []}
+                sentenceRefs={sentenceRefs.current}
+              />
+            ) : (
+              <AskPanel
+                result={lastResult}
+                lastQuestion={lastQuestion}
+                isPending={ask.isPending}
+                error={ask.isError ? handoverErrorMessage(ask.error) : null}
+                handoverId={handoverId}
+                api={api}
+                question={question}
+                setQuestion={setQuestion}
+                inputRef={inputRef}
+                onAsk={handleAsk}
+                onScrollToSentence={handleScrollToSentence}
+              />
+            )}
+          </main>
+
+          {/* 오른쪽: 반대 패널 */}
+          <aside className={s.aside}>
+            {tab === "sheet" ? (
+              <AskPanel
+                result={lastResult}
+                lastQuestion={lastQuestion}
+                isPending={ask.isPending}
+                error={ask.isError ? handoverErrorMessage(ask.error) : null}
+                handoverId={handoverId}
+                api={api}
+                question={question}
+                setQuestion={setQuestion}
+                inputRef={inputRef}
+                onAsk={handleAsk}
+                onScrollToSentence={handleScrollToSentence}
+              />
+            ) : (
+              <AskedPanel
+                items={asked.data ?? []}
+                onReask={(q) => { setQuestion(q); setTab("ask"); }}
+              />
+            )}
+          </aside>
+        </div>
       </div>
-    </div>
+    </OwnerShell>
   );
 }
 
