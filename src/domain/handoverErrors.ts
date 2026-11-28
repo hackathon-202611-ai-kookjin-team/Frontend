@@ -24,6 +24,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   EMPTY_ANSWER: "잘 안 들렸어요. 다시 말해 주세요.",
   TRANSCRIPTION_FAILED: "받아쓰지 못했어요. 같은 녹음을 다시 보내 주세요.",
   ANSWER_IN_PROGRESS: "앞의 답을 아직 정리하고 있어요. 잠시 뒤 다시 확인해 주세요.",
+  VALIDATION_ERROR: "같은 업무에서 5문장까지 고를 수 있어요.",
 };
 
 const FALLBACK = "요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.";

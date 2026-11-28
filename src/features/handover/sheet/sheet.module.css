@@ -500,6 +500,14 @@
     font-size: 12px; font-weight: 600; color: var(--gray-500);
     background: none; border: none; padding: 0; cursor: pointer;
   }
+  .docVoiceBtn {
+    font-size: 12px; font-weight: 600; color: var(--blue);
+    background: none; border: none; padding: 0; cursor: pointer;
+  }
+  .docVoiceSelectedBtn {
+    font-size: 12px; font-weight: 700; color: var(--blue);
+    background: none; border: none; padding: 0; cursor: pointer;
+  }
 
   /* 편집 중 textarea (문서 내) */
   .docTextarea {

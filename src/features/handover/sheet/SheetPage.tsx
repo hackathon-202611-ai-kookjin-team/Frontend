@@ -12,7 +12,9 @@ import type {
 import { DemoNextDay } from "../DemoNextDay";
 import { OwnerNav } from "../OwnerNav";
 import { HwpxDownloadButton } from "../HwpxDownloadButton";
+import { VoiceEditPanel } from "./VoiceEditPanel";
 import s from "./sheet.module.css";
+import vs from "./voiceEdit.module.css";
 
 const SECTION_LABEL: Record<HandoverSectionKey, string> = {
   procedure: "절차",
@@ -68,6 +70,11 @@ export function SheetPage({ handoverId }: Props) {
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [acceptGaps, setAcceptGaps] = useState(false);
 
+  // 말로 고치기: 선택된 문장 목록 + 반영 직후 강조할 id 목록 + 선택 제한 안내
+  const [voiceSelectedIds, setVoiceSelectedIds] = useState<string[]>([]);
+  const [highlightedIds, setHighlightedIds] = useState<string[]>([]);
+  const [voiceSelectHint, setVoiceSelectHint] = useState<string | null>(null);
+
   const activeTask =
     sheet?.tasks.find((t) => t.task_id === (activeTaskId || sheet.tasks[0]?.task_id)) ??
     sheet?.tasks[0];
@@ -106,6 +113,42 @@ export function SheetPage({ handoverId }: Props) {
   const isDemo = handover?.demo ?? false;
   const isApproved = sheet.approved_at !== null;
   const totalGaps = sheet.tasks.reduce((n, t) => n + t.gaps.length, 0);
+
+  // 말로 고치기: 선택 토글 (1~5개, 같은 업무 제한)
+  const toggleVoiceSelect = (sent: HandoverSentence, taskId: string) => {
+    setVoiceSelectedIds((prev) => {
+      if (prev.includes(sent.id)) {
+        setVoiceSelectHint(null);
+        return prev.filter((id) => id !== sent.id);
+      }
+      // 같은 업무 확인
+      const selectedTaskIds = sheet.tasks
+        .filter((t) => t.sections && Object.values(t.sections).flat().some((s) => prev.includes(s.id)))
+        .map((t) => t.task_id);
+      if (selectedTaskIds.length > 0 && !selectedTaskIds.includes(taskId)) {
+        setVoiceSelectHint("같은 업무 안에서만 고를 수 있어요.");
+        return prev;
+      }
+      if (prev.length >= 5) {
+        setVoiceSelectHint("같은 업무에서 5문장까지 고를 수 있어요.");
+        return prev;
+      }
+      setVoiceSelectHint(null);
+      return [...prev, sent.id];
+    });
+  };
+
+  const voiceSelectedSentences = sheet.tasks
+    .flatMap((t) => Object.values(t.sections).flat())
+    .filter((s) => voiceSelectedIds.includes(s.id));
+
+  const handleVoiceApplied = (updatedIds: string[]) => {
+    setVoiceSelectedIds([]);
+    setHighlightedIds(updatedIds);
+    setTimeout(() => setHighlightedIds([]), 2000);
+  };
+
+  const handleVoiceCancel = () => { setVoiceSelectedIds([]); setVoiceSelectHint(null); };
   const totalSentences = sheet.tasks.flatMap(t => Object.values(t.sections).flat()).length;
   const departureDateStr = handover?.departure_date ?? "";
 
@@ -283,9 +326,12 @@ export function SheetPage({ handoverId }: Props) {
                             sentence={sent}
                             editable={!isApproved}
                             selected={selectedSentence?.id === sent.id}
+                            voiceSelected={voiceSelectedIds.includes(sent.id)}
+                            highlighted={highlightedIds.includes(sent.id)}
                             onSelect={() => setSelectedSentence(prev =>
                               prev?.id === sent.id ? null : sent
                             )}
+                            onVoiceToggle={() => toggleVoiceSelect(sent, task.task_id)}
                             onEdit={(id, text) =>
                               api.editHandoverSentence(handoverId, id, text).then(() => {
                                 void qc.invalidateQueries({ queryKey: ["handover", handoverId, "sheet"] });
@@ -299,6 +345,23 @@ export function SheetPage({ handoverId }: Props) {
                 })}
               </div>
             ))}
+
+            {/* 말로 고치기 패널 (웹) */}
+            {!isApproved && (voiceSelectedSentences.length > 0 || voiceSelectHint) && (
+              <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+                {voiceSelectHint && (
+                  <p style={{ fontSize: 13, color: "var(--part)", fontWeight: 600, margin: 0 }}>{voiceSelectHint}</p>
+                )}
+                {voiceSelectedSentences.length > 0 && (
+                  <VoiceEditPanel
+                    handoverId={handoverId}
+                    selectedSentences={voiceSelectedSentences}
+                    onApplied={handleVoiceApplied}
+                    onCancel={handleVoiceCancel}
+                  />
+                )}
+              </div>
+            )}
 
             {/* 하단 승인 정보 */}
             {!isApproved && (
@@ -364,6 +427,9 @@ export function SheetPage({ handoverId }: Props) {
             task={activeTask}
             handoverId={handoverId}
             editable={!isApproved}
+            voiceSelectedIds={voiceSelectedIds}
+            highlightedIds={highlightedIds}
+            onVoiceToggle={(sent) => toggleVoiceSelect(sent, activeTask.task_id)}
             onEdit={(id, text) =>
               api.editHandoverSentence(handoverId, id, text).then(() => {
                 void qc.invalidateQueries({ queryKey: ["handover", handoverId, "sheet"] });
@@ -371,6 +437,21 @@ export function SheetPage({ handoverId }: Props) {
             }
             onAskGap={goToToday}
           />
+        )}
+        {!isApproved && (voiceSelectedSentences.length > 0 || voiceSelectHint) && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {voiceSelectHint && (
+              <p style={{ fontSize: 13, color: "var(--part)", fontWeight: 600, margin: 0, padding: "0 4px" }}>{voiceSelectHint}</p>
+            )}
+            {voiceSelectedSentences.length > 0 && (
+              <VoiceEditPanel
+                handoverId={handoverId}
+                selectedSentences={voiceSelectedSentences}
+                onApplied={handleVoiceApplied}
+                onCancel={handleVoiceCancel}
+              />
+            )}
+          </div>
         )}
       </div>
 
@@ -414,13 +495,19 @@ function DocSentenceRow({
   sentence,
   editable,
   selected,
+  voiceSelected,
+  highlighted,
   onSelect,
+  onVoiceToggle,
   onEdit,
 }: {
   sentence: HandoverSentence;
   editable: boolean;
   selected: boolean;
+  voiceSelected?: boolean;
+  highlighted?: boolean;
   onSelect: () => void;
+  onVoiceToggle?: () => void;
   onEdit: (id: string, text: string) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
@@ -450,7 +537,11 @@ function DocSentenceRow({
 
   return (
     <div
-      className={s.docSentenceRow}
+      className={[
+        s.docSentenceRow,
+        voiceSelected ? vs.sentenceSelected : "",
+        highlighted ? vs.sentenceHighlight : "",
+      ].filter(Boolean).join(" ")}
       aria-selected={selected}
       onClick={onSelect}
       role="button"
@@ -501,6 +592,16 @@ function DocSentenceRow({
               )}
             </div>
             <div className={s.docSentenceRight}>
+              {editable && onVoiceToggle && (
+                <button
+                  className={voiceSelected ? s.docVoiceSelectedBtn : s.docVoiceBtn}
+                  onClick={e => { e.stopPropagation(); onVoiceToggle(); }}
+                  type="button"
+                  aria-pressed={voiceSelected}
+                >
+                  {voiceSelected ? "✓ 선택됨" : "말로 고치기"}
+                </button>
+              )}
               {editable && (
                 <button className={s.docEditBtn} onClick={startEdit} type="button">직접 고치기</button>
               )}
@@ -517,12 +618,18 @@ function TaskSections({
   task,
   handoverId,
   editable,
+  voiceSelectedIds,
+  highlightedIds,
+  onVoiceToggle,
   onEdit,
   onAskGap,
 }: {
   task: HandoverSheetTask;
   handoverId: string;
   editable: boolean;
+  voiceSelectedIds?: string[];
+  highlightedIds?: string[];
+  onVoiceToggle?: (sent: HandoverSentence) => void;
   onEdit: (id: string, text: string) => Promise<void>;
   onAskGap?: () => void;
 }) {
@@ -548,6 +655,9 @@ function TaskSections({
                   sentence={sent}
                   handoverId={handoverId}
                   editable={editable}
+                  voiceSelected={voiceSelectedIds?.includes(sent.id)}
+                  highlighted={highlightedIds?.includes(sent.id)}
+                  onVoiceToggle={onVoiceToggle ? () => onVoiceToggle(sent) : undefined}
                   onEdit={onEdit}
                 />
               ))
@@ -564,11 +674,17 @@ function PhoneSentenceCard({
   sentence,
   handoverId,
   editable,
+  voiceSelected,
+  highlighted,
+  onVoiceToggle,
   onEdit,
 }: {
   sentence: HandoverSentence;
   handoverId: string;
   editable: boolean;
+  voiceSelected?: boolean;
+  highlighted?: boolean;
+  onVoiceToggle?: () => void;
   onEdit: (id: string, text: string) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
@@ -584,7 +700,11 @@ function PhoneSentenceCard({
   };
 
   return (
-    <div className={s.sentenceCard}>
+    <div className={[
+      s.sentenceCard,
+      voiceSelected ? vs.sentenceSelected : "",
+      highlighted ? vs.sentenceHighlight : "",
+    ].filter(Boolean).join(" ")}>
       <div className={s.sentenceMain}>
         {(sentence.is_new_today || sentence.edited || sentence.raw || sentence.pii_check || sentence.changed_after_approval) && (
           <div className={s.sentenceBadges}>
@@ -622,6 +742,17 @@ function PhoneSentenceCard({
             {sentence.basis.length > 0 && (
               <button className={s.basisBtn} onClick={() => setBasisOpen(v => !v)} type="button">
                 근거 {sentence.basis.length}개 · 듣기
+              </button>
+            )}
+            {editable && onVoiceToggle && (
+              <button
+                className={voiceSelected ? s.editBtn : s.editBtn}
+                style={voiceSelected ? { color: "var(--blue)", fontWeight: 700 } : undefined}
+                onClick={onVoiceToggle}
+                type="button"
+                aria-pressed={voiceSelected}
+              >
+                {voiceSelected ? "✓ 선택됨" : "말로 고치기"}
               </button>
             )}
             {editable && (
