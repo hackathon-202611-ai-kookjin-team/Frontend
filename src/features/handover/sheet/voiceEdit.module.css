@@ -6,16 +6,16 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  border-radius: var(--r-card);
-  background: var(--blue-50);
-  border: 1.5px solid var(--blue-100);
+  border-radius: 14px;
+  background: var(--nv-pri-soft);
+  border: 1.5px solid var(--nv-pri-hl);
   flex-wrap: wrap;
 }
 
 .selInfo {
   font-size: 13px;
   font-weight: 600;
-  color: var(--blue);
+  color: var(--nv-pri-ink);
   flex: 1;
 }
 
@@ -30,7 +30,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--no);
+  background: var(--nv-seal);
   flex-shrink: 0;
   animation: blink 1s ease-in-out infinite;
 }
@@ -45,15 +45,15 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: var(--r-card);
-  background: var(--bg);
-  box-shadow: var(--shadow-card);
+  border-radius: 14px;
+  background: var(--nv-surface);
+  box-shadow: inset 0 0 0 1px var(--nv-line), var(--nv-shadow);
 }
 
 /* ── 받아쓴 말 ── */
 .instruction {
   font-size: 13px;
-  color: var(--gray-600);
+  color: var(--nv-ink-2);
   margin: 0;
   line-height: 1.55;
   font-style: italic;
@@ -75,15 +75,13 @@
 .compareLabel {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--gray-400);
-  text-transform: uppercase;
+  color: var(--nv-ink-3);
 }
 
 .beforeText {
   font-size: 14px;
   line-height: 1.65;
-  color: var(--gray-400);
+  color: var(--nv-ink-3);
   text-decoration: line-through;
   margin: 0;
 }
@@ -91,7 +89,7 @@
 .afterText {
   font-size: 14px;
   line-height: 1.65;
-  color: var(--text);
+  color: var(--nv-ink);
   font-weight: 700;
   margin: 0;
 }
@@ -99,7 +97,7 @@
 .deleteNote {
   font-size: 14px;
   line-height: 1.65;
-  color: var(--no);
+  color: var(--nv-warn);
   font-weight: 600;
   margin: 0;
 }
@@ -107,7 +105,7 @@
 /* ── fallback 안내 ── */
 .fallbackMsg {
   font-size: 13px;
-  color: var(--part);
+  color: var(--nv-warn);
   font-weight: 600;
   margin: 0;
 }
@@ -115,7 +113,7 @@
 /* ── 오류 ── */
 .errorMsg {
   font-size: 13px;
-  color: var(--no);
+  color: var(--nv-warn);
   font-weight: 600;
   margin: 0;
 }
@@ -129,65 +127,65 @@
 
 .btnRecord {
   padding: 7px 16px;
-  border-radius: var(--r-control);
+  border-radius: 10px;
   border: none;
-  background: var(--blue);
+  background: var(--nv-pri);
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
+  color: var(--nv-on-pri);
   cursor: pointer;
 }
 
 .btnStop {
   padding: 7px 16px;
-  border-radius: var(--r-control);
+  border-radius: 10px;
   border: none;
-  background: var(--no);
+  background: var(--nv-seal);
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
+  color: var(--nv-on-pri);
   cursor: pointer;
 }
 
 .btnApply {
   padding: 7px 18px;
-  border-radius: var(--r-control);
+  border-radius: 10px;
   border: none;
-  background: var(--blue);
+  background: var(--nv-pri);
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
+  color: var(--nv-on-pri);
   cursor: pointer;
 }
 
 .btnRetry {
   padding: 7px 14px;
-  border-radius: var(--r-control);
-  border: 1.5px solid var(--gray-200);
-  background: var(--bg);
+  border-radius: 10px;
+  border: 1.5px solid var(--nv-line);
+  background: var(--nv-surface);
   font-size: 13px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--nv-ink);
   cursor: pointer;
 }
 
 .btnCancel {
   padding: 7px 14px;
-  border-radius: var(--r-control);
-  border: 1.5px solid var(--gray-200);
-  background: var(--bg);
+  border-radius: 10px;
+  border: 1.5px solid var(--nv-line);
+  background: var(--nv-surface);
   font-size: 13px;
   font-weight: 600;
-  color: var(--gray-600);
+  color: var(--nv-ink-2);
   cursor: pointer;
 }
 
 /* ── 문장 선택 강조 (SheetPage에서 쓸 클래스) ── */
 .sentenceSelected {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--nv-pri);
   outline-offset: 2px;
-  border-radius: var(--r-card);
-  background: var(--blue-50);
+  border-radius: 14px;
+  background: var(--nv-pri-soft);
 }
 
 /* ── 반영 직후 강조 애니메이션 ── */
@@ -195,6 +193,6 @@
   animation: highlight 1.8s ease-out forwards;
 }
 @keyframes highlight {
-  0%   { background: var(--blue-50); }
+  0%   { background: var(--nv-pri-soft); }
   100% { background: transparent; }
 }
